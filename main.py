@@ -222,34 +222,45 @@ async def analyze_leaf(file: UploadFile = File(...)):
       "preventive_measures": ["Tip 1", "Tip 2", "Tip 3"]
     }
     """
-
+import asyncio
     use_vertex = os.getenv("GOOGLE_GENAI_USE_VERTEXAI", "false").lower() == "true"
     client = genai.Client(api_key=api_key, vertexai=use_vertex)
 
-    try:
-        response = client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=[
-                types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
-                prompt,
-            ],
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                temperature=0.2,
-            ),
-        )
-    except Exception as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Gemini Vision analysis failed: {exc}",
-        )
+    candidate_models = [GEMINI_MODEL, GEMINI_MODEL, "gemini-3.5-flash-lite"]
+    response = None
+    last_exc = None
+
+    for attempt, model_name in enumerate(candidate_models):
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=[
+                    types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
+                    prompt,
+                ],
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    temperature=0.2,
+                ),
+            )
+            if response and response.text:
+                break
+        except Exception as exc:
+            last_exc = exc
+            err_str = str(exc)
+            if ("503" in err_str or "UNAVAILABLE" in err_str or "429" in err_str) and attempt < len(candidate_models) - 1:
+                await asyncio.sleep(1.5 * (attempt + 1))
+                continue
+            raise HTTPException(
+                status_code=500,
+                detail=f"Gemini Vision analysis failed: {exc}",
+            )
 
     if not response or not response.text:
         raise HTTPException(
             status_code=500,
-            detail="Gemini Vision analysis returned an empty response.",
+            detail=f"Gemini Vision analysis failed after retries: {last_exc}",
         )
-
     raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", response.text.strip())
 
     try:
