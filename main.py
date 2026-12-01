@@ -1,4 +1,3 @@
-cat << 'EOF' > main.py
 import json
 import os
 import re
@@ -389,4 +388,3 @@ def add_buyer_lead(lead: BuyerLeadCreate):
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 8000))
     uvicorn.run("main:app", host="0.0.0.0", port=port, reload=False)
-EOF
