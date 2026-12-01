@@ -1,1807 +1,669 @@
 <!DOCTYPE html>
-<html lang="en" class="light">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
-  <meta name="description" content="AgriTech — Smart Agricultural Guidance, Live Weather, Indian Crops Directory, Daily Market Prices, AI Leaf Disease Detection, Equipment Rentals, NPK Calculator, Soil Mapping & Direct Buyers.">
-  <meta name="theme-color" content="#16a34a">
-
-  <!-- Mobile Web App Meta Tags -->
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="AgriTech">
-  <link rel="apple-touch-icon" href="https://placehold.co/192x192/16a34a/ffffff?text=🌱+AgriTech">
-
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AgriTech — Smart Farming Web App</title>
-
-  <!-- Dynamic Web App Manifest -->
-  <script>
-    const manifest = {
-      name: "AgriTech Smart Farming",
-      short_name: "AgriTech",
-      start_url: window.location.origin + window.location.pathname,
-      display: "standalone",
-      background_color: "#ffffff",
-      theme_color: "#16a34a",
-      icons: [
-        { src: "https://placehold.co/192x192/16a34a/ffffff?text=🌱", sizes: "192x192", type: "image/png" },
-        { src: "https://placehold.co/512x512/16a34a/ffffff?text=🌱", sizes: "512x512", type: "image/png" }
-      ]
-    };
-    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-    const link = document.createElement('link');
-    link.rel = 'manifest';
-    link.href = URL.createObjectURL(blob);
-    document.head.appendChild(link);
-  </script>
-
-  <!-- Fonts, Tailwind CSS & Leaflet Map -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              50: '#f0fdf4',
-              100: '#dcfce7',
-              200: '#bbf7d0',
-              500: '#22c55e',
-              600: '#16a34a',
-              700: '#15803d',
-              800: '#166534',
-              900: '#14532d',
-            }
-          },
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-          }
-        }
-      }
-    }
-  </script>
-
   <style>
-    :root {
-      --sat: env(safe-area-inset-top, 0px);
-      --sab: env(safe-area-inset-bottom, 0px);
-    }
-
-    body {
-      padding-top: var(--sat);
-      padding-bottom: calc(var(--sab) + 2rem);
-      font-family: 'Inter', sans-serif;
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-      top: 0px !important;
-    }
-
-    /* Hide Google Translate toolbar without breaking initialization */
-    .goog-te-banner-frame.skiptranslate,
-    #goog-gt-tt,
-    .goog-te-balloon-frame,
-    .VIpgJd-ZVi9od-ORHb-OEVmcd {
-      display: none !important;
-    }
-    #google_translate_element {
-      position: fixed;
-      top: -9999px;
-      left: -9999px;
-      visibility: hidden;
-    }
-
-    .page-section {
-      display: none;
-      opacity: 0;
-      transform: translateY(6px);
-      transition: opacity 0.25s ease, transform 0.25s ease;
-    }
-
-    .page-section.active {
-      display: block;
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .touch-target {
-      min-height: 44px;
-      min-width: 44px;
-    }
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    .tab-active { background-color: #15803d; color: #ffffff; }
   </style>
 </head>
-<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col justify-between transition-colors duration-200">
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- Off-screen Google Translate Mount -->
-  <div id="google_translate_element"></div>
-
-  <!-- Header -->
-  <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16 sm:h-20">
-        
-        <!-- Logo -->
-        <a href="#home" class="nav-link flex items-center gap-2 text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white shrink-0" data-target="home">
-          <span class="text-2xl sm:text-3xl">🌱</span>
-          <span class="notranslate">AgriTech</span>
-        </a>
-
-        <!-- Desktop Navigation -->
-        <nav class="hidden lg:flex items-center gap-0.5">
-          <a href="#home" data-target="home" class="nav-link px-2.5 py-2 text-xs xl:text-sm font-semibold rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Home</a>
-          <a href="#crop" data-target="crop" class="nav-link px-2.5 py-2 text-xs xl:text-sm font-semibold rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Crops</a>
-          <a href="#disease" data-target="disease" class="nav-link px-2.5 py-2 text-xs xl:text-sm font-semibold rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Disease AI</a>
-          <a href="#weather" data-target="weather" class="nav-link px-2.5 py-2 text-xs xl:text-sm font-semibold rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Weather</a>
-          <a href="#market" data-target="market" class="nav-link px-2.5 py-2 text-xs xl:text-sm font-semibold rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Market</a>
-          <a href="#equipment" data-target="equipment" class="nav-link px-2.5 py-2 text-xs xl:text-sm font-semibold rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Rentals</a>
-          <a href="#calculator" data-target="calculator" class="nav-link px-2.5 py-2 text-xs xl:text-sm font-semibold rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">NPK Calc</a>
-          <a href="#soil" data-target="soil" class="nav-link px-2.5 py-2 text-xs xl:text-sm font-semibold rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Soil Map</a>
-          <a href="#buyers" data-target="buyers" class="nav-link px-2.5 py-2 text-xs xl:text-sm font-semibold rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Buyers</a>
-          <a href="#about" data-target="about" class="nav-link px-2.5 py-2 text-xs xl:text-sm font-semibold rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">About</a>
-        </nav>
-
-        <!-- Controls -->
-        <div class="flex items-center gap-2">
-          <select id="langSelector" aria-label="Select Language" class="notranslate px-2.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-brand-500">
-            <option value="en-IN">🌐 English</option>
-            <option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
-            <option value="hi-IN">हिन्दी (Hindi)</option>
-            <option value="te-IN">తెలుగు (Telugu)</option>
-            <option value="ta-IN">தமிழ் (Tamil)</option>
-            <option value="mr-IN">मराठी (Marathi)</option>
-          </select>
-
-          <button id="themeToggle" class="touch-target p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition" aria-label="Toggle Theme">
-            <span id="themeIcon" class="text-xl">🌙</span>
-          </button>
-
-          <button id="mobileMenuBtn" class="lg:hidden touch-target p-2 text-slate-700 dark:text-slate-200" aria-label="Open navigation menu">
-            <span class="text-2xl">☰</span>
-          </button>
+  <!-- Top Navbar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl">🌱</span>
+        <div>
+          <h1 class="text-xl font-bold text-green-800 leading-tight">AgriTech</h1>
+          <p class="text-[11px] text-slate-500">AI Crop Diagnostics & Mandi Intelligence</p>
         </div>
+      </div>
 
+      <div class="flex items-center gap-3">
+        <!-- Backend Health Pill -->
+        <span id="server-status" class="text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-medium">
+          ● Connecting API...
+        </span>
+
+        <!-- Language Selector -->
+        <select id="lang-select" onchange="applyLanguage(this.value)"
+          class="text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-green-600">
+          <option value="en">🌐 English</option>
+          <option value="hi">🌐 हिन्दी (Hindi)</option>
+          <option value="kn">🌐 ಕನ್ನಡ (Kannada)</option>
+          <option value="te">🌐 తెలుగు (Telugu)</option>
+          <option value="ta">🌐 தமிழ் (Tamil)</option>
+        </select>
       </div>
     </div>
 
-    <!-- Mobile Dropdown -->
-    <div id="mobileDropdown" class="hidden lg:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-3 space-y-1 max-h-[80vh] overflow-y-auto">
-      <a href="#home" data-target="home" class="nav-link block px-3 py-2.5 rounded-lg text-base font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">🏠 Home</a>
-      <a href="#crop" data-target="crop" class="nav-link block px-3 py-2.5 rounded-lg text-base font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">🌿 Crop Info</a>
-      <a href="#disease" data-target="disease" class="nav-link block px-3 py-2.5 rounded-lg text-base font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">🔬 Disease Detection</a>
-      <a href="#weather" data-target="weather" class="nav-link block px-3 py-2.5 rounded-lg text-base font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">🌤️ Weather Forecast</a>
-      <a href="#market" data-target="market" class="nav-link block px-3 py-2.5 rounded-lg text-base font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">📈 Market Prices</a>
-      <a href="#equipment" data-target="equipment" class="nav-link block px-3 py-2.5 rounded-lg text-base font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">🚜 Equipment Rentals</a>
-      <a href="#calculator" data-target="calculator" class="nav-link block px-3 py-2.5 rounded-lg text-base font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">🧪 NPK & Spray Calculator</a>
-      <a href="#soil" data-target="soil" class="nav-link block px-3 py-2.5 rounded-lg text-base font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">🗺️ Soil Health & Map</a>
-      <a href="#buyers" data-target="buyers" class="nav-link block px-3 py-2.5 rounded-lg text-base font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">🤝 Direct Buyers (B2B)</a>
-      <a href="#about" data-target="about" class="nav-link block px-3 py-2.5 rounded-lg text-base font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">ℹ️ About</a>
-    </div>
+    <!-- Module Navigation Tabs -->
+    <nav class="max-w-6xl mx-auto px-4 pb-2 flex gap-2 overflow-x-auto text-sm font-medium">
+      <button onclick="switchTab('disease')" id="nav-disease" class="tab-active px-3.5 py-1.5 rounded-lg whitespace-nowrap transition">
+        🔬 <span data-i18n="nav_disease">Disease AI</span>
+      </button>
+      <button onclick="switchTab('weather')" id="nav-weather" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+        ⛅ <span data-i18n="nav_weather">Weather & Spray</span>
+      </button>
+      <button onclick="switchTab('market')" id="nav-market" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+        📊 <span data-i18n="nav_market">Mandi Prices</span>
+      </button>
+      <button onclick="switchTab('npk')" id="nav-npk" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+        🧪 <span data-i18n="nav_npk">NPK Calculator</span>
+      </button>
+      <button onclick="switchTab('market-hub')" id="nav-market-hub" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+        🚜 <span data-i18n="nav_hub">Rentals & B2B Leads</span>
+      </button>
+    </nav>
   </header>
 
-  <!-- MAIN CONTENT -->
-  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto w-full px-4 py-6 flex-1">
 
-    <!-- PAGE 1: HOME -->
-    <section id="page-home" class="page-section active">
-      <div class="text-center max-w-3xl mx-auto py-8 sm:py-14">
-        <span class="inline-block px-3.5 py-1 text-xs font-bold tracking-widest text-brand-700 dark:text-brand-300 uppercase bg-brand-100 dark:bg-brand-900/60 rounded-full mb-4">
-          SMART FARMING • HEALTHIER HARVESTS
-        </span>
-        <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight mb-4">
-          Smart Farming,<br><em class="not-italic text-brand-600 dark:text-brand-500 underline decoration-brand-300 decoration-4">Better Future.</em>
-        </h1>
-        <p class="text-base sm:text-xl text-slate-600 dark:text-slate-300 leading-relaxed mb-8">
-          AgriTech empowers Indian farmers with crop intelligence, AI leaf diagnostics, hyper-local weather, live Mandi rates, tractor rentals, precision NPK dosing, Google Maps soil mapping, direct B2B buyers, and native voice navigation.
-        </p>
-        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
-          <button class="w-full sm:w-auto px-6 py-3.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl shadow-lg hover:shadow-xl transition nav-link" data-target="crop">
-            Explore Crops 🌱
-          </button>
-          <button class="w-full sm:w-auto px-6 py-3.5 bg-white dark:bg-slate-800 text-slate-800 dark:text-white font-semibold rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition nav-link" data-target="disease">
-            Scan a Leaf 🔬
-          </button>
-        </div>
-      </div>
-
-      <!-- 8 Feature Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 my-8">
-        <a href="#crop" data-target="crop" class="nav-link block p-6 bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/60 shadow-sm hover:shadow-md transition group">
-          <div class="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">🌿</div>
-          <h3 class="text-lg font-bold text-slate-900 dark:text-white">Crop Info</h3>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Ideal soil, climate, and live rates for Indian crops.</p>
-        </a>
-
-        <a href="#disease" data-target="disease" class="nav-link block p-6 bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/60 shadow-sm hover:shadow-md transition group">
-          <div class="w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">🔬</div>
-          <h3 class="text-lg font-bold text-slate-900 dark:text-white">Disease Detection</h3>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Snap or upload leaf photos for instant AI diagnosis.</p>
-        </a>
-
-        <a href="#weather" data-target="weather" class="nav-link block p-6 bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/60 shadow-sm hover:shadow-md transition group">
-          <div class="w-12 h-12 rounded-xl bg-sky-100 dark:bg-sky-900/50 text-sky-600 dark:text-sky-400 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">🌤️</div>
-          <h3 class="text-lg font-bold text-slate-900 dark:text-white">Weather Forecast</h3>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Live city & GPS forecasts with sunrise & sunset.</p>
-        </a>
-
-        <a href="#market" data-target="market" class="nav-link block p-6 bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/60 shadow-sm hover:shadow-md transition group">
-          <div class="w-12 h-12 rounded-xl bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-400 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">📈</div>
-          <h3 class="text-lg font-bold text-slate-900 dark:text-white">Market Prices</h3>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Track daily wholesale Mandi rates across India.</p>
-        </a>
-
-        <a href="#equipment" data-target="equipment" class="nav-link block p-6 bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/60 shadow-sm hover:shadow-md transition group">
-          <div class="w-12 h-12 rounded-xl bg-orange-100 dark:bg-orange-900/50 text-orange-600 dark:text-orange-400 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">🚜</div>
-          <h3 class="text-lg font-bold text-slate-900 dark:text-white">Equipment Rentals</h3>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Rent tractors, harvesters & solar pumps per hour/acre.</p>
-        </a>
-
-        <a href="#calculator" data-target="calculator" class="nav-link block p-6 bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/60 shadow-sm hover:shadow-md transition group">
-          <div class="w-12 h-12 rounded-xl bg-teal-100 dark:bg-teal-900/50 text-teal-600 dark:text-teal-400 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">🧪</div>
-          <h3 class="text-lg font-bold text-slate-900 dark:text-white">NPK Calculator</h3>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Exact Urea, DAP, MOP & spray tank mix ratios.</p>
-        </a>
-
-        <a href="#soil" data-target="soil" class="nav-link block p-6 bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/60 shadow-sm hover:shadow-md transition group">
-          <div class="w-12 h-12 rounded-xl bg-yellow-100 dark:bg-yellow-900/50 text-yellow-600 dark:text-yellow-400 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">🗺️</div>
-          <h3 class="text-lg font-bold text-slate-900 dark:text-white">Soil Health & Map</h3>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Pin your field on Google Maps and log Soil Health Cards.</p>
-        </a>
-
-        <a href="#buyers" data-target="buyers" class="nav-link block p-6 bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/60 shadow-sm hover:shadow-md transition group">
-          <div class="w-12 h-12 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">🤝</div>
-          <h3 class="text-lg font-bold text-slate-900 dark:text-white">Direct Buyers</h3>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Sell directly to wholesalers, processors & retail chains.</p>
-        </a>
-      </div>
-    </section>
-
-    <!-- PAGE 2: ABOUT -->
-    <section id="page-about" class="page-section">
-      <div class="max-w-4xl mx-auto space-y-8 py-4">
-        <div class="text-center">
-          <span class="px-3 py-1 text-xs font-bold text-brand-700 dark:text-brand-300 bg-brand-100 dark:bg-brand-900/50 rounded-full">ABOUT AGRITECH</span>
-          <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-2">Helping farmers grow a better future.</h1>
-          <p class="text-slate-600 dark:text-slate-300 mt-2">AgriTech combines accessible design with practical agricultural intelligence.</p>
-        </div>
-
-        <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-100 dark:border-slate-700">
-          <h2 class="text-xl font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">🎯 Our Mission</h2>
-          <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
-            Our mission is to make precision agriculture simple, fast, and accessible on any device in every farmer's native language. AgriTech unites crop cultivation guides, AI leaf diagnostics, live weather updates, daily Mandi prices, machinery sharing, NPK calculators, Google Maps soil mapping, direct B2B buyers, and voice assistance.
+    <!-- 1. DISEASE AI SECTION -->
+    <section id="sec-disease" class="space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div class="text-center max-w-xl mx-auto mb-6">
+          <span class="inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-100 text-amber-800 mb-2">
+            Gemini Vision AI Diagnostics
+          </span>
+          <h2 class="text-2xl font-bold text-slate-900" data-i18n="disease_title">Leaf Disease Detection</h2>
+          <p class="text-sm text-slate-500 mt-1" data-i18n="disease_sub">
+            Upload or capture a clear photo of an affected crop leaf for instant disease identification, pesticide dosage, and organic remedies.
           </p>
         </div>
 
-        <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-100 dark:border-slate-700">
-          <h2 class="text-xl font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">📋 Platform Capabilities</h2>
-          <ul class="space-y-3 text-slate-600 dark:text-slate-300">
-            <li class="flex items-center gap-3"><span class="w-6 h-6 rounded-full bg-brand-100 dark:bg-brand-900/60 text-brand-600 dark:text-brand-400 flex items-center justify-center text-xs font-bold">✓</span> Full-site native translation & hands-free voice assistant in Kannada, Hindi, Telugu, Tamil, Marathi, and English.</li>
-            <li class="flex items-center gap-3"><span class="w-6 h-6 rounded-full bg-brand-100 dark:bg-brand-900/60 text-brand-600 dark:text-brand-400 flex items-center justify-center text-xs font-bold">✓</span> Searchable All-India crop directory synced with daily Agmarknet prices.</li>
-            <li class="flex items-center gap-3"><span class="w-6 h-6 rounded-full bg-brand-100 dark:bg-brand-900/60 text-brand-600 dark:text-brand-400 flex items-center justify-center text-xs font-bold">✓</span> Camera & gallery plant leaf scanning, NPK dosage calculator, and interactive Google Maps Soil Health Card mapping.</li>
-            <li class="flex items-center gap-3"><span class="w-6 h-6 rounded-full bg-brand-100 dark:bg-brand-900/60 text-brand-600 dark:text-brand-400 flex items-center justify-center text-xs font-bold">✓</span> Peer-to-peer machinery rental marketplace and direct B2B buyer lead board.</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- PAGE 3: CROPS GROWN IN INDIA DIRECTORY -->
-    <section id="page-crop" class="page-section">
-      <div class="max-w-6xl mx-auto py-8 px-2 sm:px-4">
-        <div class="text-center mb-8">
-          <span class="px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/50 rounded-full">INDIAN AGRICULTURE DIRECTORY</span>
-          <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-2">Crops Grown in India</h1>
-          <p class="text-slate-600 dark:text-slate-300 mt-2 max-w-xl mx-auto">Explore growing conditions, seasons, and soil requirements across major Indian crops.</p>
-        </div>
-
-        <div class="mb-6 max-w-xl mx-auto">
-          <input type="text" id="cropSearchInput" onkeyup="filterCropDirectory()" placeholder="🔍 Search crops (e.g., Arecanut, Rice, Wheat, Haldi, Cotton, Tomato)..." class="w-full px-4 py-3.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none transition shadow-sm">
-        </div>
-
-        <div class="flex flex-wrap justify-center gap-2 mb-10">
-          <button onclick="filterCategory('all', event)" class="category-btn px-4 py-2 rounded-full font-semibold text-sm bg-emerald-600 text-white shadow-sm transition">All Crops</button>
-          <button onclick="filterCategory('cereal', event)" class="category-btn px-4 py-2 rounded-full font-semibold text-sm bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">Cereals & Millets</button>
-          <button onclick="filterCategory('pulse', event)" class="category-btn px-4 py-2 rounded-full font-semibold text-sm bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">Pulses</button>
-          <button onclick="filterCategory('oilseed', event)" class="category-btn px-4 py-2 rounded-full font-semibold text-sm bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">Oilseeds</button>
-          <button onclick="filterCategory('commercial', event)" class="category-btn px-4 py-2 rounded-full font-semibold text-sm bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">Commercial</button>
-          <button onclick="filterCategory('spice', event)" class="category-btn px-4 py-2 rounded-full font-semibold text-sm bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">Spices & Plantation</button>
-          <button onclick="filterCategory('horticulture', event)" class="category-btn px-4 py-2 rounded-full font-semibold text-sm bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">Horticulture</button>
-        </div>
-
-        <div id="cropsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
-      </div>
-    </section>
-
-    <!-- PAGE 4: DISEASE DETECTION -->
-    <section id="page-disease" class="page-section">
-      <div class="max-w-3xl mx-auto py-8">
-        <div class="text-center mb-8">
-          <span class="px-3 py-1 text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/50 rounded-full">AI DIAGNOSTICS</span>
-          <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-2">Leaf Disease Detection</h1>
-          <p class="text-slate-600 dark:text-slate-300 mt-2">Use your camera or upload a leaf photo for instant health analysis.</p>
-        </div>
-
-        <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-700 shadow-sm text-center">
-          <div id="cameraContainer" class="relative w-full max-w-md mx-auto aspect-[3/4] sm:aspect-video bg-slate-900 rounded-xl overflow-hidden mb-6 flex items-center justify-center">
-            <video id="cameraFeed" autoplay playsinline class="w-full h-full object-cover hidden"></video>
-            <img id="photoPreview" class="w-full h-full object-cover hidden" alt="Captured leaf">
-            <div id="cameraPlaceholder" class="text-slate-400 flex flex-col items-center">
-              <span class="text-6xl mb-4">📷</span>
-              <p class="font-bold">Camera off</p>
+        <!-- Upload Box -->
+        <div class="max-w-lg mx-auto">
+          <label for="leaf-input"
+            class="flex flex-col items-center justify-center border-2 border-dashed border-green-400 bg-green-50/50 hover:bg-green-50 rounded-xl p-6 cursor-pointer transition">
+            <img id="leaf-preview" class="hidden max-h-60 rounded-lg object-contain mb-3 shadow-sm" alt="Leaf Preview" />
+            <div id="upload-placeholder" class="text-center">
+              <div class="text-4xl mb-2">📸</div>
+              <p class="font-semibold text-green-900">Click to Upload or Capture Leaf Photo</p>
+              <p class="text-xs text-slate-500 mt-1">Supports JPG, PNG, WEBP</p>
             </div>
+            <input id="leaf-input" type="file" accept="image/*" class="hidden" onchange="previewLeaf(event)" />
+          </label>
+
+          <!-- Action Buttons -->
+          <div class="flex gap-3 mt-4 justify-center">
+            <button id="analyze-btn" onclick="analyzeLeaf()"
+              class="bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-semibold px-6 py-2.5 rounded-xl shadow-sm transition">
+              Analyze Crop Health
+            </button>
+            <button onclick="resetLeaf()"
+              class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold px-5 py-2.5 rounded-xl transition">
+              Reset
+            </button>
           </div>
 
-          <canvas id="captureCanvas" class="hidden"></canvas>
-          <input type="file" id="leafFileInput" accept="image/*" class="hidden">
-
-          <div class="flex flex-wrap items-center justify-center gap-3">
-            <button id="startCameraBtn" class="w-full sm:w-auto px-6 py-3 bg-slate-800 dark:bg-slate-700 text-white font-bold rounded-xl hover:bg-slate-700 transition">Open Camera</button>
-            <button id="uploadLeafBtn" class="w-full sm:w-auto px-6 py-3 bg-white dark:bg-slate-900 text-slate-800 dark:text-white font-bold rounded-xl border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 transition">Upload Photo</button>
-            <button id="takePhotoBtn" class="w-full sm:w-auto px-6 py-3 bg-brand-600 text-white font-bold rounded-xl shadow-lg hover:bg-brand-700 transition hidden">Snap Photo</button>
-            <button id="analyzeCameraBtn" class="w-full sm:w-auto px-8 py-3 bg-brand-600 text-white font-bold rounded-xl shadow-lg hover:bg-brand-700 transition hidden">Analyze Crop Health</button>
-            <button id="retakeBtn" class="w-full sm:w-auto px-6 py-3 bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white font-bold rounded-xl hover:bg-slate-300 transition hidden">Reset</button>
-          </div>
-
-          <div id="diagnosisResultCard" class="hidden mt-6 p-5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-left">
-            <p class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Analysis Result</p>
-            <h3 id="resultDiagnosis" class="text-xl font-extrabold text-slate-900 dark:text-white mt-1">--</h3>
-            <p id="resultConfidence" class="text-sm font-medium text-emerald-700 dark:text-emerald-400 mt-1">Confidence: --</p>
-          </div>
+          <!-- Inline Error Banner -->
+          <div id="disease-error" class="hidden mt-4 p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm break-words"></div>
         </div>
 
-        <div class="mt-8 bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200 dark:border-slate-700 shadow-sm">
-          <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Recent Leaf Scans</h2>
-          <div id="scanHistoryList" class="space-y-3 text-sm text-slate-500 dark:text-slate-400">
-            No scans recorded yet.
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- PAGE 5: WEATHER (Responsive Web Dashboard + Autocomplete + GPS) -->
-    <section id="page-weather" class="page-section">
-      <div class="max-w-5xl mx-auto py-4">
-        <div class="bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-700 rounded-3xl shadow-xl p-6 sm:p-10 text-white relative">
-          
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 relative z-20">
+        <!-- Diagnosis Output Card -->
+        <div id="diagnosis-result" class="hidden max-w-2xl mx-auto mt-6 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200 pb-3">
             <div>
-              <span class="px-3 py-1 text-xs font-bold tracking-wider uppercase bg-white/20 backdrop-blur-md rounded-full">Live Forecast</span>
-              <h1 class="text-2xl sm:text-3xl font-extrabold mt-2">Agricultural Weather</h1>
+              <p class="text-xs uppercase font-bold text-emerald-700" id="res-crop">Crop</p>
+              <h3 class="text-xl font-bold text-slate-900" id="res-disease">Disease Name</h3>
             </div>
-
-            <div class="flex items-center gap-2 w-full md:w-auto">
-              <div class="relative w-full md:w-80">
-                <input type="text" id="citySearchInput" autocomplete="off" placeholder="Search any city or town..." class="w-full pl-11 pr-20 py-3 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-white placeholder-white/80 focus:outline-none focus:ring-2 focus:ring-white/50 transition shadow-inner">
-                <span class="absolute left-4 top-3 text-lg">🔍</span>
-                <button id="citySearchBtn" class="absolute right-1.5 top-1.5 bottom-1.5 px-4 bg-white/25 hover:bg-white/35 rounded-full font-bold text-sm transition backdrop-blur-md">Find</button>
-                <div id="citySuggestions" class="hidden absolute left-0 right-0 mt-2 bg-white dark:bg-slate-800 text-slate-800 dark:text-white rounded-2xl shadow-xl overflow-hidden z-50 border border-slate-200 dark:border-slate-700 max-h-60 overflow-y-auto"></div>
-              </div>
-              <button id="gpsWeatherBtn" title="Use My Current Location" class="p-3 rounded-full bg-white/20 hover:bg-white/30 border border-white/30 backdrop-blur-md transition text-lg shadow-sm shrink-0">📍</button>
+            <div class="flex items-center gap-2">
+              <span id="res-confidence" class="px-3 py-1 rounded-full text-xs font-bold bg-green-600 text-white">96% Match</span>
+              <button onclick="speakDiagnosis()" title="Read Aloud"
+                class="px-3 py-1 rounded-full text-xs font-semibold bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100">
+                🔊 Listen
+              </button>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
-            <div class="lg:col-span-5 bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-8 text-center flex flex-col items-center justify-center shadow-lg">
-              <h2 id="weatherCity" class="text-2xl sm:text-3xl font-bold tracking-wide drop-shadow-md">Loading...</h2>
-              <p id="weatherCondition" class="text-sky-100 text-lg mt-1 font-medium capitalize">Fetching live weather</p>
-              
-              <div id="weatherIcon" class="my-4 flex justify-center items-center">
-                <span class="text-8xl drop-shadow-2xl">⛅</span>
-              </div>
-
-              <div class="flex items-start justify-center ml-4">
-                <span id="weatherTemp" class="text-7xl sm:text-8xl font-thin tracking-tighter drop-shadow-xl">--</span>
-                <span class="text-3xl sm:text-4xl font-light mt-2">°C</span>
-              </div>
+          <div class="grid sm:grid-cols-2 gap-4 text-sm">
+            <div class="bg-white p-3.5 rounded-xl border border-emerald-100">
+              <p class="font-bold text-slate-700 mb-1">🔍 Observed Symptoms</p>
+              <p class="text-slate-600" id="res-symptoms"></p>
             </div>
-
-            <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-4">
-              <div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl p-5 flex flex-col justify-center shadow-lg">
-                <span class="text-white/80 text-xs font-bold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">💨 Wind</span>
-                <span id="weatherWind" class="text-xl sm:text-2xl font-semibold">-- km/h</span>
-              </div>
-              <div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl p-5 flex flex-col justify-center shadow-lg">
-                <span class="text-white/80 text-xs font-bold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">💧 Humidity</span>
-                <span id="weatherHumidity" class="text-xl sm:text-2xl font-semibold">-- %</span>
-              </div>
-              <div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl p-5 flex flex-col justify-center shadow-lg">
-                <span class="text-white/80 text-xs font-bold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">🌡️ Feels Like</span>
-                <span id="weatherFeelsLike" class="text-xl sm:text-2xl font-semibold">-- °C</span>
-              </div>
-              <div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl p-5 flex flex-col justify-center shadow-lg">
-                <span class="text-white/80 text-xs font-bold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">👁️ Visibility</span>
-                <span id="weatherVis" class="text-xl sm:text-2xl font-semibold">-- km</span>
-              </div>
-              <div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl p-5 flex flex-col justify-center shadow-lg">
-                <span class="text-white/80 text-xs font-bold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">🌅 Sunrise</span>
-                <span id="weatherSunrise" class="text-xl sm:text-2xl font-semibold">--:--</span>
-              </div>
-              <div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl p-5 flex flex-col justify-center shadow-lg">
-                <span class="text-white/80 text-xs font-bold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">🌇 Sunset</span>
-                <span id="weatherSunset" class="text-xl sm:text-2xl font-semibold">--:--</span>
-              </div>
+            <div class="bg-white p-3.5 rounded-xl border border-emerald-100">
+              <p class="font-bold text-slate-700 mb-1">💊 Recommended Treatment</p>
+              <p class="text-slate-800 font-medium" id="res-pesticide"></p>
+              <p class="text-xs text-emerald-700 mt-1" id="res-dosage"></p>
+            </div>
+            <div class="bg-white p-3.5 rounded-xl border border-emerald-100">
+              <p class="font-bold text-slate-700 mb-1">🌿 Organic Remedy</p>
+              <p class="text-slate-600" id="res-organic"></p>
+            </div>
+            <div class="bg-white p-3.5 rounded-xl border border-emerald-100">
+              <p class="font-bold text-slate-700 mb-1">🛡️ Preventive Measures</p>
+              <ul id="res-prevention" class="list-disc list-inside text-slate-600 space-y-0.5"></ul>
             </div>
           </div>
         </div>
       </div>
+
+      <!-- Recent Leaf Scans -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <h3 class="text-lg font-bold text-slate-900 mb-3">Recent Leaf Scans</h3>
+        <div id="scan-history-list" class="space-y-2.5 text-sm">
+          <p class="text-slate-400">Loading scan history...</p>
+        </div>
+      </div>
     </section>
 
-    <!-- PAGE 6: MARKET PRICES -->
-    <section id="page-market" class="page-section">
-      <div class="max-w-5xl mx-auto py-8">
-        <div class="text-center mb-8">
-          <span class="px-3 py-1 text-xs font-bold text-purple-700 dark:text-purple-300 bg-purple-100 dark:bg-purple-900/50 rounded-full">DAILY MANDI RATES</span>
-          <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-2">All-India Market Pricing Directory</h1>
-          <p class="text-slate-600 dark:text-slate-300 mt-2">Daily wholesale commodity rates across Indian Mandis (₹/Quintal).</p>
+    <!-- 2. WEATHER & SPRAY ADVISORY SECTION -->
+    <section id="sec-weather" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Real-Time Farm Weather & Spray Advisory</h2>
+            <p class="text-xs text-slate-500">Live meteorological conditions & pesticide spraying guidance</p>
+          </div>
+          <div class="flex gap-2">
+            <input id="weather-city" type="text" value="Bengaluru" placeholder="Enter city..."
+              class="border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-600" />
+            <button onclick="loadWeather()" class="bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2 rounded-xl">
+              Check
+            </button>
+          </div>
         </div>
 
-        <div class="mb-6 max-w-md mx-auto">
-          <input type="text" id="marketSearchInput" onkeyup="filterMarketTable()" placeholder="🔍 Search any crop or state (e.g., Arecanut, Onion, Karnataka)..." class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-purple-500 outline-none transition shadow-sm">
+        <div id="weather-card" class="grid sm:grid-cols-4 gap-4">
+          <div class="p-4 rounded-xl bg-sky-50 border border-sky-100">
+            <p class="text-xs text-sky-700 font-semibold">Location & Temp</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1" id="w-temp">--°C</p>
+            <p class="text-xs text-slate-600 mt-0.5" id="w-city">Loading...</p>
+          </div>
+          <div class="p-4 rounded-xl bg-teal-50 border border-teal-100">
+            <p class="text-xs text-teal-700 font-semibold">Humidity</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1" id="w-humidity">--%</p>
+            <p class="text-xs text-slate-600 mt-0.5">Fungal risk indicator</p>
+          </div>
+          <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-100">
+            <p class="text-xs text-indigo-700 font-semibold">Wind Speed</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1" id="w-wind">-- km/h</p>
+            <p class="text-xs text-slate-600 mt-0.5">Drift safety check</p>
+          </div>
+          <div class="p-4 rounded-xl bg-amber-50 border border-amber-100">
+            <p class="text-xs text-amber-700 font-semibold">Rain Probability</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1" id="w-rain">--%</p>
+            <p class="text-xs text-slate-600 mt-0.5">Next 24 hours</p>
+          </div>
         </div>
 
-        <div class="overflow-x-auto bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-          <table id="marketTable" class="w-full text-left border-collapse">
+        <div class="mt-4 p-4 rounded-xl bg-green-50 border border-green-200 text-sm text-green-900">
+          <span class="font-bold">🚜 AI Spray Advisory: </span>
+          <span id="w-advisory">Fetching weather advisory...</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. MANDI MARKET PRICES SECTION -->
+    <section id="sec-market" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Live APMC Mandi Crop Prices</h2>
+            <p class="text-xs text-slate-500">Modal wholesale rates across Indian agricultural markets</p>
+          </div>
+          <input id="market-search" type="text" oninput="filterMarketPrices()" placeholder="Search crop (e.g. Tomato, Rice)..."
+            class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-green-600" />
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
             <thead>
-              <tr class="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700">
-                <th class="p-4 font-bold text-slate-900 dark:text-white">Commodity</th>
-                <th class="p-4 font-bold text-slate-900 dark:text-white">Market / State</th>
-                <th class="p-4 font-bold text-slate-900 dark:text-white">Min Price (₹/Qtl)</th>
-                <th class="p-4 font-bold text-slate-900 dark:text-white">Max Price (₹/Qtl)</th>
-                <th class="p-4 font-bold text-slate-900 dark:text-white">Modal Price</th>
+              <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+                <th class="py-3 px-3">Crop</th>
+                <th class="py-3 px-3">Variety</th>
+                <th class="py-3 px-3">Mandi / Market</th>
+                <th class="py-3 px-3">Min – Max (₹/Qtl)</th>
+                <th class="py-3 px-3">Modal Price</th>
               </tr>
             </thead>
-            <tbody id="marketTableBody" class="divide-y divide-slate-100 dark:divide-slate-700/60">
-              <tr>
-                <td colspan="5" class="p-8 text-center text-slate-500 dark:text-slate-400">Loading live All-India Mandi prices...</td>
-              </tr>
+            <tbody id="market-tbody" class="divide-y divide-slate-100">
+              <tr><td colspan="5" class="py-4 text-center text-slate-400">Loading market prices...</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- PAGE 7: EQUIPMENT & MACHINERY RENTAL MARKETPLACE -->
-    <section id="page-equipment" class="page-section">
-      <div class="max-w-6xl mx-auto py-8">
-        <div class="text-center mb-8">
-          <span class="px-3 py-1 text-xs font-bold text-orange-700 dark:text-orange-300 bg-orange-100 dark:bg-orange-900/50 rounded-full">UBER FOR TRACTORS</span>
-          <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-2">Equipment & Machinery Rental</h1>
-          <p class="text-slate-600 dark:text-slate-300 mt-2">Rent tractors, harvesters, rotavators, and solar pumps directly from nearby farmers.</p>
-        </div>
+    <!-- 4. NPK FERTILIZER CALCULATOR SECTION -->
+    <section id="sec-npk" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 max-w-2xl mx-auto">
+        <h2 class="text-xl font-bold text-slate-900 mb-1">NPK Fertilizer & Spray Volume Calculator</h2>
+        <p class="text-xs text-slate-500 mb-5">Calculate exact Urea, DAP, and MOP bag requirements for your farm acreage</p>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div class="lg:col-span-4 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm h-fit">
-            <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4">🚜 List Your Equipment</h2>
-            <form id="equipmentForm" class="space-y-3">
-              <input type="text" id="eqName" required placeholder="Machine Name (e.g., Mahindra 575 DI)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-              <select id="eqType" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-                <option value="Tractor">Tractor</option>
-                <option value="Rotavator">Rotavator</option>
-                <option value="Harvester">Harvester</option>
-                <option value="Solar Pump">Solar Pump</option>
-                <option value="Drone Sprayer">Drone Sprayer</option>
-              </select>
-              <input type="text" id="eqLocation" required placeholder="Location (e.g., Mandya, Karnataka)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-              <div class="grid grid-cols-2 gap-2">
-                <input type="number" id="eqRate" required placeholder="Rate (₹)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-                <select id="eqUnit" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-                  <option value="Hour">Per Hour</option>
-                  <option value="Acre">Per Acre</option>
-                  <option value="Day">Per Day</option>
-                </select>
-              </div>
-              <input type="text" id="eqOwner" required placeholder="Owner Name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-              <input type="tel" id="eqPhone" required placeholder="Phone Number" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-              <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-                <input type="checkbox" id="eqOperator" checked class="rounded text-brand-600"> Driver / Operator Included
-              </label>
-              <button type="submit" class="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl transition">Post Listing</button>
-            </form>
+        <div class="grid sm:grid-cols-2 gap-4 mb-5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Select Crop</label>
+            <select id="npk-crop" onchange="calculateNPK()"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+              <option value="rice">Paddy / Rice (100:50:50 kg/ha)</option>
+              <option value="wheat">Wheat (120:60:40 kg/ha)</option>
+              <option value="tomato">Tomato (150:100:100 kg/ha)</option>
+              <option value="potato">Potato (180:80:100 kg/ha)</option>
+              <option value="maize">Maize (120:60:40 kg/ha)</option>
+              <option value="cotton">Cotton (100:50:50 kg/ha)</option>
+            </select>
           </div>
-
-          <div id="equipmentGrid" class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- PAGE 8: FERTILIZER & PESTICIDE DOSAGE CALCULATOR -->
-    <section id="page-calculator" class="page-section">
-      <div class="max-w-4xl mx-auto py-8">
-        <div class="text-center mb-8">
-          <span class="px-3 py-1 text-xs font-bold text-teal-700 dark:text-teal-300 bg-teal-100 dark:bg-teal-900/50 rounded-full">PRECISION INPUTS</span>
-          <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-2">Fertilizer & Spray Dosage Calculator</h1>
-          <p class="text-slate-600 dark:text-slate-300 mt-2">Calculate exact Urea, DAP, MOP quantities and spray tank mix ratios to prevent crop burn.</p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
-            <div>
-              <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Select Crop</label>
-              <select id="calcCrop" class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
-                <option value="rice">Rice (Paddy)</option>
-                <option value="wheat">Wheat (Gehun)</option>
-                <option value="arecanut">Arecanut (Supari)</option>
-                <option value="tomato">Tomato</option>
-                <option value="onion">Onion</option>
-                <option value="cotton">Cotton</option>
-                <option value="sugarcane">Sugarcane</option>
-                <option value="potato">Potato</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Farm Area (Acres)</label>
-              <input type="number" id="calcAcres" value="1" min="0.1" step="0.1" class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
-            </div>
-            <div>
-              <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Spray Treatment Type</label>
-              <select id="calcSpray" class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
-                <option value="neem">Neem Oil (Organic Pest Control - 3 ml/L)</option>
-                <option value="fungicide">Mancozeb Fungicide (Blight/Spot - 2 g/L)</option>
-                <option value="insecticide">Imidacloprid (Sucking Pests - 0.5 ml/L)</option>
-              </select>
-            </div>
-            <button id="calculateDosageBtn" class="w-full py-3.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl shadow-md transition">Calculate Exact Dosage</button>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Land Area (in Acres)</label>
+            <input id="npk-acres" type="number" min="0.5" step="0.5" value="2" oninput="calculateNPK()"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
           </div>
+        </div>
 
-          <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
-            <div>
-              <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4">🧪 Recommended Fertilizer Dosage</h3>
-              <div class="grid grid-cols-3 gap-3 text-center mb-6">
-                <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800">
-                  <p class="text-xs font-bold text-emerald-700 dark:text-emerald-300">UREA (46% N)</p>
-                  <p id="resUrea" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">-- kg</p>
-                </div>
-                <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800">
-                  <p class="text-xs font-bold text-amber-700 dark:text-amber-300">DAP (18-46-0)</p>
-                  <p id="resDap" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">-- kg</p>
-                </div>
-                <div class="p-3 rounded-xl bg-purple-50 dark:bg-purple-950/50 border border-purple-200 dark:border-purple-800">
-                  <p class="text-xs font-bold text-purple-700 dark:text-purple-300">MOP (60% K)</p>
-                  <p id="resMop" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">-- kg</p>
-                </div>
-              </div>
-
-              <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2">💧 Spray Tank Mix (15L Knapsack)</h3>
-              <div id="resSprayBox" class="p-4 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 text-sm text-slate-700 dark:text-slate-200">
-                Select crop and acreage, then click Calculate.
-              </div>
-            </div>
-            <p class="text-xs text-slate-400 mt-4">Tip: Apply Urea in 2–3 split doses rather than all at once to minimize leaching.</p>
+        <div class="grid sm:grid-cols-3 gap-4 text-center">
+          <div class="p-4 rounded-xl bg-green-50 border border-green-200">
+            <p class="text-xs font-bold text-green-800">Urea (46% N)</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1" id="res-urea">-- kg</p>
+            <p class="text-[11px] text-slate-500" id="res-urea-bags">-- bags (45 kg)</p>
+          </div>
+          <div class="p-4 rounded-xl bg-amber-50 border border-amber-200">
+            <p class="text-xs font-bold text-amber-800">DAP (18-46-0)</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1" id="res-dap">-- kg</p>
+            <p class="text-[11px] text-slate-500" id="res-dap-bags">-- bags (50 kg)</p>
+          </div>
+          <div class="p-4 rounded-xl bg-blue-50 border border-blue-200">
+            <p class="text-xs font-bold text-blue-800">MOP Potash (60% K)</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1" id="res-mop">-- kg</p>
+            <p class="text-[11px] text-slate-500" id="res-mop-bags">-- bags (50 kg)</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- PAGE 9: SOIL HEALTH CARD & GOOGLE MAPS FIELD MAPPING -->
-    <section id="page-soil" class="page-section">
-      <div class="max-w-6xl mx-auto py-8">
-        <div class="text-center mb-8">
-          <span class="px-3 py-1 text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/50 rounded-full">PRECISION AGRICULTURE</span>
-          <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-2">Soil Health Card & Field Mapping</h1>
-          <p class="text-slate-600 dark:text-slate-300 mt-2">Pin your farm on Google Maps and enter your Soil Health Card values for custom crop recommendations.</p>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-6 bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-            <div class="flex items-center justify-between mb-2">
-              <p class="text-xs font-bold text-slate-500 uppercase">📍 Tap or drag pin on Google Maps</p>
-              <button type="button" id="soilGpsBtn" class="px-3 py-1 bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-bold rounded-lg transition">
-                📍 My Farm (GPS)
-              </button>
-            </div>
-            <div id="soilMap" class="w-full h-80 rounded-xl z-10"></div>
-            <div class="flex items-center justify-between mt-2">
-              <p id="pinnedCoords" class="text-xs text-slate-500">Selected: 12.97160, 77.59460</p>
-              <a id="openGoogleMapsLink" href="https://www.google.com/maps?q=12.9716,77.5946" target="_blank" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
-                Open in Google Maps ↗
-              </a>
-            </div>
-          </div>
-
-          <div class="lg:col-span-6 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-            <form id="soilCardForm" class="space-y-3">
-              <input type="text" id="soilFieldName" required placeholder="Field / Plot Name (e.g., North Borewell Plot)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                <div>
-                  <label class="text-xs font-bold text-slate-500">Soil pH</label>
-                  <input type="number" id="soilPh" step="0.1" value="6.8" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-                </div>
-                <div>
-                  <label class="text-xs font-bold text-slate-500">Organic C (%)</label>
-                  <input type="number" id="soilOc" step="0.05" value="0.65" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-                </div>
-                <div>
-                  <label class="text-xs font-bold text-slate-500">Nitrogen (kg/ha)</label>
-                  <input type="number" id="soilN" value="310" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-                </div>
-                <div>
-                  <label class="text-xs font-bold text-slate-500">Phosphorus</label>
-                  <input type="number" id="soilP" value="18" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-                </div>
-                <div>
-                  <label class="text-xs font-bold text-slate-500">Potassium</label>
-                  <input type="number" id="soilK" value="220" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-                </div>
-              </div>
-              <button type="submit" class="w-full py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl transition">Analyze & Save Soil Card</button>
-            </form>
-
-            <div id="soilRecommendation" class="hidden mt-5 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-sm space-y-1.5"></div>
+    <!-- 5. EQUIPMENT RENTAL & B2B LEADS SECTION -->
+    <section id="sec-market-hub" class="hidden space-y-6">
+      <div class="grid md:grid-cols-2 gap-6">
+        <!-- Equipment Rentals -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <h2 class="text-lg font-bold text-slate-900 mb-3">🚜 Machinery & Equipment Rentals</h2>
+          <div id="equipment-list" class="space-y-3 text-sm">
+            <p class="text-slate-400">Loading equipment...</p>
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- PAGE 10: CONTRACT FARMING & DIRECT BUYER CONNECT -->
-    <section id="page-buyers" class="page-section">
-      <div class="max-w-6xl mx-auto py-8">
-        <div class="text-center mb-8">
-          <span class="px-3 py-1 text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-900/50 rounded-full">B2B DIRECT CONNECT</span>
-          <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-2">Contract Farming & Direct Buyer Board</h1>
-          <p class="text-slate-600 dark:text-slate-300 mt-2">Connect directly with wholesalers, food processors, and retail chains — zero middlemen.</p>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div class="lg:col-span-4 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm h-fit">
-            <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4">🤝 Post a Buy Request</h2>
-            <form id="buyerLeadForm" class="space-y-3">
-              <input type="text" id="leadBuyer" required placeholder="Company / Buyer Name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-              <select id="leadType" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-                <option value="Wholesaler">Wholesaler</option>
-                <option value="Retail Chain">Retail Chain</option>
-                <option value="Food Processor">Food Processor</option>
-                <option value="Restaurant Chain">Restaurant Chain</option>
-                <option value="Exporter">Exporter</option>
-              </select>
-              <input type="text" id="leadCrop" required placeholder="Crop Needed (e.g., Organic Tomatoes)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-              <div class="grid grid-cols-2 gap-2">
-                <input type="text" id="leadQty" required placeholder="Qty (e.g., 5 Tonnes)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-                <input type="text" id="leadPrice" required placeholder="Offer (e.g., ₹2,800/Qtl)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-              </div>
-              <input type="text" id="leadLocation" required placeholder="Location (e.g., Bengaluru, Karnataka)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-              <input type="tel" id="leadContact" required placeholder="Contact Phone" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm">
-              <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition">Post Buy Request</button>
-            </form>
+        <!-- B2B Direct Buyer Leads -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <h2 class="text-lg font-bold text-slate-900 mb-3">🤝 Direct B2B Crop Buyer Leads</h2>
+          <div id="buyer-leads-list" class="space-y-3 text-sm">
+            <p class="text-slate-400">Loading buyer leads...</p>
           </div>
-
-          <div id="buyerLeadsGrid" class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
         </div>
       </div>
     </section>
 
   </main>
 
-  <!-- FLOATING VOICE ASSISTANT WIDGET -->
-  <div id="voiceWidget" class="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2">
-    <div id="voiceStatusBubble" class="hidden max-w-xs px-4 py-2.5 rounded-2xl bg-slate-900/95 text-white text-xs sm:text-sm shadow-xl border border-slate-700">
-      <p id="voiceStatusText" class="font-medium">Listening...</p>
-    </div>
-    <button id="voiceAssistantBtn" title="Tap to Speak" class="w-14 h-14 rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-2xl flex items-center justify-center text-2xl transition transform hover:scale-105 active:scale-95 ring-4 ring-brand-500/30">
-      🎙️
-    </button>
-  </div>
+  <!-- Floating Voice Assistant Button -->
+  <button onclick="startVoiceAssistant()" title="Voice Assistant"
+    class="fixed bottom-5 right-5 w-14 h-14 rounded-full bg-green-600 hover:bg-green-700 text-white shadow-lg flex items-center justify-center text-2xl transition z-50">
+    🎙️
+  </button>
 
-  <!-- Footer -->
-  <footer class="border-t border-slate-200 dark:border-slate-800 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
-    © 2026 AgriTech Smart Farming Web App. Built for Indian Agriculture.
-  </footer>
-
-  <!-- APPLICATION SCRIPTS -->
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const API_BASE_URL = 'https://agritech-xely.onrender.com';
-      const WEATHER_API_KEY = '0a7e9f5366ba4c4298b104922260311';
-      const DATA_GOV_API_KEY = '579b464db66ec23bdd000001cc291d62f61d40dc53fb4f79cf103d79';
+    const API_BASE =
+      window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+        ? "http://localhost:8000"
+        : "https://agritech-xely.onrender.com";
 
-      const COLOR_CLASSES = {
-        emerald: { badge: 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60', text: 'text-emerald-600 dark:text-emerald-400' },
-        amber:   { badge: 'text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60',       text: 'text-amber-600 dark:text-amber-400' },
-        purple:  { badge: 'text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60',   text: 'text-purple-600 dark:text-purple-400' },
-        rose:    { badge: 'text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60',           text: 'text-rose-600 dark:text-rose-400' },
-        blue:    { badge: 'text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60',           text: 'text-blue-600 dark:text-blue-400' }
-      };
+    let allMarketPrices = [];
+    let latestDiagnosisText = "";
 
-      // ==========================================
-      // 1. NAVIGATION & THEME
-      // ==========================================
-      const navLinks = document.querySelectorAll('.nav-link');
-      const pages = document.querySelectorAll('.page-section');
-      const mobileDropdown = document.getElementById('mobileDropdown');
+    const I18N = {
+      en: {
+        nav_disease: "Disease AI",
+        nav_weather: "Weather & Spray",
+        nav_market: "Mandi Prices",
+        nav_npk: "NPK Calculator",
+        nav_hub: "Rentals & B2B Leads",
+        disease_title: "Leaf Disease Detection",
+        disease_sub: "Upload or capture a clear photo of an affected crop leaf for instant disease identification, pesticide dosage, and organic remedies.",
+      },
+      hi: {
+        nav_disease: "रोग पहचान AI",
+        nav_weather: "मौसम और छिड़काव",
+        nav_market: "मंडी भाव",
+        nav_npk: "खाद कैलकुलेटर",
+        nav_hub: "किराया और खरीदार",
+        disease_title: "पत्ती रोग पहचान (AI)",
+        disease_sub: "तुरंत रोग पहचान, कीटनाशक मात्रा और जैविक उपचार के लिए प्रभावित पत्ती की फोटो अपलोड करें।",
+      },
+      kn: {
+        nav_disease: "ರೋಗ ಪತ್ತೆ AI",
+        nav_weather: "ಹವಾಮಾನ ಸಲಹೆ",
+        nav_market: "ಮಾರುಕಟ್ಟೆ ದರ",
+        nav_npk: "ಗೊಬ್ಬರ ಲೆಕ್ಕಾಚಾರ",
+        nav_hub: "ಯಂತ್ರ ಬಾಡಿಗೆ & ಖರೀದಿದಾರರು",
+        disease_title: "ಎಲೆ ರೋಗ ಪತ್ತೆ (AI)",
+        disease_sub: "ತಕ್ಷಣದ ರೋಗ ಪತ್ತೆ ಮತ್ತು ಔಷಧಿ ಪ್ರಮಾಣಕ್ಕಾಗಿ ಪೀಡಿತ ಎಲೆಯ ಫೋಟೋವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
+      },
+      te: {
+        nav_disease: "వ్యాధి నిర్ధారణ AI",
+        nav_weather: "వాతావరణం",
+        nav_market: "మార్కెట్ ధరలు",
+        nav_npk: "ఎరువుల లెక్క",
+        nav_hub: "యంత్రాలు & కొనుగోలుదారులు",
+        disease_title: "ఆకు వ్యాధి నిర్ధారణ",
+        disease_sub: "వ్యాధి గుర్తింపు మరియు మందుల మోతాదు కోసం ఆకు ఫోటోను అప్‌లోడ్ చేయండి.",
+      },
+      ta: {
+        nav_disease: "நோய் கண்டறிதல் AI",
+        nav_weather: "வானிலை ஆலோசனை",
+        nav_market: "சந்தை விலைகள்",
+        nav_npk: "உரக் கணக்கீடு",
+        nav_hub: "வாடகை & கொள்முதல்",
+        disease_title: "இலை நோய் கண்டறிதல்",
+        disease_sub: "உடனடி நோய் கண்டறிதல் மற்றும் மருந்து அளவிற்கு பாதிக்கப்பட்ட இலையின் புகைப்படத்தை பதிவேற்றவும்.",
+      },
+    };
 
-      function navigateToPage(target) {
-        pages.forEach(p => p.classList.remove('active'));
-        const targetPage = document.getElementById('page-' + target);
-        if (targetPage) targetPage.classList.add('active');
-        if (target === 'soil') {
-          setTimeout(() => { initSoilMap(); if (soilMap) soilMap.invalidateSize(); }, 200);
-        }
-        if (mobileDropdown && !mobileDropdown.classList.contains('hidden')) {
-          mobileDropdown.classList.add('hidden');
-        }
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-
-        // Re-trigger translation on newly revealed sections
-        const shortLang = (localStorage.getItem('agritech_lang') || 'en-IN').split('-')[0];
-        if (shortLang !== 'en') {
-          const gtCombo = document.querySelector('.goog-te-combo');
-          if (gtCombo && gtCombo.value !== shortLang) {
-            gtCombo.value = shortLang;
-            gtCombo.dispatchEvent(new Event('change'));
-          }
-        }
-      }
-
-      navLinks.forEach(link => {
-        link.addEventListener('click', (e) => {
-          e.preventDefault();
-          const target = e.currentTarget.getAttribute('data-target');
-          if (target) navigateToPage(target);
-        });
+    function applyLanguage(lang) {
+      const dict = I18N[lang] || I18N.en;
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
       });
-
-      const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-      if (mobileMenuBtn) {
-        mobileMenuBtn.addEventListener('click', () => {
-          mobileDropdown.classList.toggle('hidden');
-        });
-      }
-
-      const themeToggle = document.getElementById('themeToggle');
-      const themeIcon = document.getElementById('themeIcon');
-      if (themeToggle) {
-        themeToggle.addEventListener('click', () => {
-          document.documentElement.classList.toggle('dark');
-          themeIcon.textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙';
-        });
-      }
-
-      // ==========================================
-      // 2. INDIAN CROPS DIRECTORY (AUTO-SYNCED WITH MARKET)
-      // ==========================================
-      const FALLBACK_CROPS = [
-        { name: "Rice (Paddy)", keywords: "rice paddy dhan", category: "cereal", season: "KHARIF • CEREAL", emoji: "🌾", climate: "Hot & Humid (20°C–37°C)", soil: "Clayey loams retaining standing water.", color: "emerald" },
-        { name: "Wheat (Gehun)", keywords: "wheat gehun", category: "cereal", season: "RABI • CEREAL", emoji: "🌾", climate: "Cool Winter (10°C–15°C)", soil: "Well-drained fertile loams.", color: "amber" },
-        { name: "Maize (Makka)", keywords: "maize makka corn", category: "cereal", season: "KHARIF • CEREAL", emoji: "🌽", climate: "Warm Climate (21°C–27°C)", soil: "Old alluvial soil with good drainage.", color: "emerald" },
-        { name: "Jowar (Sorghum)", keywords: "jowar sorghum millet", category: "cereal", season: "KHARIF / RABI • MILLET", emoji: "🌾", climate: "Warm & Dry (26°C–33°C)", soil: "Black clayey loams and red soils.", color: "amber" },
-        { name: "Bajra (Pearl Millet)", keywords: "bajra pearl millet", category: "cereal", season: "KHARIF • MILLET", emoji: "🌾", climate: "Hot & Dry (25°C–35°C)", soil: "Sandy loams and shallow black soils.", color: "amber" },
-        { name: "Ragi (Finger Millet)", keywords: "ragi finger millet nachni", category: "cereal", season: "KHARIF • MILLET", emoji: "🌾", climate: "Moderate (20°C–30°C)", soil: "Red, black, sandy, and loamy soils.", color: "emerald" },
-        { name: "Barley (Jau)", keywords: "barley jau", category: "cereal", season: "RABI • CEREAL", emoji: "🌾", climate: "Cool & Dry (12°C–18°C)", soil: "Sandy loam to medium loam soils.", color: "amber" },
-        { name: "Gram (Chana)", keywords: "gram chana chickpea pulses", category: "pulse", season: "RABI • PULSE", emoji: "🌱", climate: "Cool Climate (20°C–25°C)", soil: "Light loamy or heavy clay soils.", color: "amber" },
-        { name: "Pigeon Pea (Tur / Arhar)", keywords: "pigeon pea tur arhar toor pulses", category: "pulse", season: "KHARIF • PULSE", emoji: "🫘", climate: "Warm & Moist (26°C–30°C)", soil: "Well-drained loamy soils.", color: "emerald" },
-        { name: "Moong (Green Gram)", keywords: "moong mung green gram pulses", category: "pulse", season: "KHARIF / ZAID • PULSE", emoji: "🫘", climate: "Warm (25°C–35°C)", soil: "Well-drained sandy loams.", color: "emerald" },
-        { name: "Urad (Black Gram)", keywords: "urad black gram pulses", category: "pulse", season: "KHARIF • PULSE", emoji: "🫘", climate: "Hot & Humid (25°C–35°C)", soil: "Heavy clay or loamy soils.", color: "emerald" },
-        { name: "Masoor (Red Lentil)", keywords: "masoor lentil dal pulses", category: "pulse", season: "RABI • PULSE", emoji: "🫘", climate: "Cool Winter (18°C–25°C)", soil: "Alluvial and well-drained loams.", color: "amber" },
-        { name: "Groundnut (Mungfali)", keywords: "groundnut peanut mungfali oilseed", category: "oilseed", season: "KHARIF • OILSEED", emoji: "🥜", climate: "Warm Climate (20°C–30°C)", soil: "Sandy loams and well-drained soils.", color: "amber" },
-        { name: "Soybean", keywords: "soybean soya oilseed", category: "oilseed", season: "KHARIF • OILSEED", emoji: "🌿", climate: "Warm & Humid (20°C–30°C)", soil: "Fertile alluvial or clay-loam soils.", color: "emerald" },
-        { name: "Mustard (Sarson)", keywords: "mustard sarson rai oilseed", category: "oilseed", season: "RABI • OILSEED", emoji: "🌼", climate: "Cool & Dry (15°C–25°C)", soil: "Light to heavy loamy soils.", color: "amber" },
-        { name: "Sunflower (Surajmukhi)", keywords: "sunflower surajmukhi oilseed", category: "oilseed", season: "ALL SEASON • OILSEED", emoji: "🌻", climate: "Moderate (20°C–25°C)", soil: "Deep loamy and black cotton soils.", color: "amber" },
-        { name: "Sesame (Til)", keywords: "sesame til gingelly oilseed", category: "oilseed", season: "KHARIF • OILSEED", emoji: "🌱", climate: "Warm (25°C–30°C)", soil: "Well-drained light sandy loams.", color: "emerald" },
-        { name: "Castor (Arandi)", keywords: "castor arandi oilseed", category: "oilseed", season: "KHARIF • OILSEED", emoji: "🌿", climate: "Warm & Dry (20°C–30°C)", soil: "Deep sandy loam and red soils.", color: "emerald" },
-        { name: "Arecanut (Supari / Betelnut)", keywords: "arecanut betelnut supari adike commercial plantation", category: "commercial", season: "PERENNIAL • PLANTATION", emoji: "🌴", climate: "Warm & Humid (14°C–36°C)", soil: "Well-drained gravelly laterite and red clay loam soils.", color: "purple" },
-        { name: "Cotton (Kapas)", keywords: "cotton kapas commercial", category: "commercial", season: "KHARIF • COMMERCIAL", emoji: "☁️", climate: "High Temp (21°C–30°C)", soil: "Black cotton soil (Regur) of Deccan.", color: "purple" },
-        { name: "Sugarcane (Ganna)", keywords: "sugarcane ganna commercial", category: "commercial", season: "ANNUAL • COMMERCIAL", emoji: "🎋", climate: "Hot & Humid (20°C–35°C)", soil: "Deep rich loamy soils with high moisture.", color: "purple" },
-        { name: "Jute (Pat)", keywords: "jute pat golden fibre commercial", category: "commercial", season: "KHARIF • COMMERCIAL", emoji: "🌾", climate: "Hot & Wet (24°C–37°C)", soil: "New alluvial soil of river deltas.", color: "purple" },
-        { name: "Natural Rubber", keywords: "rubber plantation commercial", category: "commercial", season: "PERENNIAL • COMMERCIAL", emoji: "🌳", climate: "Equatorial Humid (25°C–35°C)", soil: "Deep well-drained laterite soils.", color: "purple" },
-        { name: "Tea (Chai)", keywords: "tea chai plantation spice", category: "spice", season: "PERENNIAL • PLANTATION", emoji: "🍵", climate: "Cool & Humid (15°C–30°C)", soil: "Deep acidic hill-slope loams.", color: "rose" },
-        { name: "Coffee", keywords: "coffee arabica robusta plantation", category: "spice", season: "PERENNIAL • PLANTATION", emoji: "☕", climate: "Cool Tropical (15°C–28°C)", soil: "Rich, well-drained forest loams.", color: "rose" },
-        { name: "Turmeric (Haldi)", keywords: "turmeric haldi spice", category: "spice", season: "KHARIF • SPICE", emoji: "🫚", climate: "Warm & Humid (20°C–30°C)", soil: "Friable, well-drained loamy soils.", color: "rose" },
-        { name: "Ginger (Adrak)", keywords: "ginger adrak spice", category: "spice", season: "KHARIF • SPICE", emoji: "🫚", climate: "Warm & Humid (20°C–30°C)", soil: "Sandy or clay loam rich in humus.", color: "rose" },
-        { name: "Black Pepper (Kali Mirch)", keywords: "black pepper kali mirch spice", category: "spice", season: "PERENNIAL • SPICE", emoji: "🫑", climate: "Hot & Humid (20°C–30°C)", soil: "Red laterite and forest loams.", color: "rose" },
-        { name: "Cardamom (Elaichi)", keywords: "cardamom elaichi spice", category: "spice", season: "PERENNIAL • SPICE", emoji: "🌿", climate: "Cool & Wet (10°C–35°C)", soil: "Acidic, humus-rich forest loams.", color: "rose" },
-        { name: "Red Chilli (Mirchi)", keywords: "chilli mirchi pepper spice", category: "spice", season: "KHARIF / RABI • SPICE", emoji: "🌶️", climate: "Warm & Humid (20°C–30°C)", soil: "Well-drained black or loamy soils.", color: "rose" },
-        { name: "Cumin (Jeera)", keywords: "cumin jeera spice", category: "spice", season: "RABI • SPICE", emoji: "🌱", climate: "Cool & Dry (15°C–25°C)", soil: "Well-drained sandy loam soils.", color: "rose" },
-        { name: "Potato (Aloo)", keywords: "potato aloo vegetable horticulture", category: "horticulture", season: "RABI • HORTICULTURE", emoji: "🥔", climate: "Cool Weather (15°C–20°C)", soil: "Loose, friable sandy loams rich in humus.", color: "blue" },
-        { name: "Tomato (Tamatar)", keywords: "tomato tamatar vegetable horticulture", category: "horticulture", season: "ALL SEASON • HORTICULTURE", emoji: "🍅", climate: "Moderate (18°C–25°C)", soil: "Well-drained sandy loam with organic matter.", color: "blue" },
-        { name: "Onion (Pyaaz)", keywords: "onion pyaaz kanda vegetable horticulture", category: "horticulture", season: "KHARIF / RABI • HORTICULTURE", emoji: "🧅", climate: "Mild Climate (13°C–25°C)", soil: "Deep friable alluvial and loamy soils.", color: "blue" },
-        { name: "Brinjal (Baingan)", keywords: "brinjal eggplant baingan vegetable horticulture", category: "horticulture", season: "ALL SEASON • HORTICULTURE", emoji: "🍆", climate: "Warm (20°C–30°C)", soil: "Fertile silt loam or clay loam.", color: "blue" },
-        { name: "Cauliflower (Gobhi)", keywords: "cauliflower gobhi vegetable horticulture", category: "horticulture", season: "RABI • HORTICULTURE", emoji: "🥦", climate: "Cool (15°C–20°C)", soil: "Deep loamy soil rich in organic matter.", color: "blue" },
-        { name: "Banana (Kela)", keywords: "banana kela fruit horticulture", category: "horticulture", season: "PERENNIAL • HORTICULTURE", emoji: "🍌", climate: "Tropical Warm (20°C–35°C)", soil: "Rich, deep, well-drained fertile soils.", color: "blue" },
-        { name: "Mango (Aam)", keywords: "mango aam fruit horticulture", category: "horticulture", season: "SUMMER • HORTICULTURE", emoji: "🥭", climate: "Tropical Warm (24°C–30°C)", soil: "Deep, well-drained alluvial or laterite soils.", color: "blue" },
-        { name: "Apple (Seb)", keywords: "apple seb fruit horticulture", category: "horticulture", season: "TEMPERATE • HORTICULTURE", emoji: "🍎", climate: "Cold Winters (0°C–24°C)", soil: "Well-drained loamy hill soils.", color: "blue" },
-        { name: "Grapes (Angoor)", keywords: "grapes angoor fruit horticulture", category: "horticulture", season: "PERENNIAL • HORTICULTURE", emoji: "🍇", climate: "Dry & Warm (15°C–35°C)", soil: "Well-drained sandy loam to black soils.", color: "blue" },
-        { name: "Coconut (Nariyal)", keywords: "coconut nariyal plantation horticulture", category: "horticulture", season: "PERENNIAL • HORTICULTURE", emoji: "🥥", climate: "Coastal Humid (25°C–32°C)", soil: "Coastal sandy, alluvial, and red loamy soils.", color: "blue" }
-      ];
-
-      let allCropsList = [...FALLBACK_CROPS];
-      let latestMarketPrices = [];
-
-      function classifyMarketCrop(commodityName, modalPrice) {
-        const lower = commodityName.toLowerCase();
-        if (/rice|paddy|wheat|maize|jowar|bajra|ragi|barley|millet|oats/.test(lower)) {
-          return { name: commodityName, keywords: lower + " cereal grain", category: "cereal", season: "MARKET • CEREAL", emoji: "🌾", climate: "Warm to Moderate Indian Climate", soil: "Well-drained fertile alluvial or loamy soils.", color: "emerald", price: modalPrice };
-        }
-        if (/gram|dal|tur|arhar|moong|urad|masoor|lentil|pea|bean|cowpea|kabuli/.test(lower)) {
-          return { name: commodityName, keywords: lower + " pulse dal", category: "pulse", season: "MARKET • PULSE", emoji: "🫘", climate: "Warm & Dry to Moderate Climate", soil: "Well-drained sandy loam to clay loam soils.", color: "amber", price: modalPrice };
-        }
-        if (/groundnut|soyabean|soybean|mustard|sunflower|sesame|til|castor|linseed|copra|oil/.test(lower)) {
-          return { name: commodityName, keywords: lower + " oilseed", category: "oilseed", season: "MARKET • OILSEED", emoji: "🌻", climate: "Warm Sunny Climate (20°C–32°C)", soil: "Well-drained light loamy or black soils.", color: "amber", price: modalPrice };
-        }
-        if (/arecanut|betelnut|supari|cotton|sugarcane|jute|rubber|tobacco|guar/.test(lower)) {
-          return { name: commodityName, keywords: lower + " commercial cash crop plantation", category: "commercial", season: "MARKET • COMMERCIAL", emoji: "🌴", climate: "Tropical to Sub-tropical Warm Climate", soil: "Deep, fertile, well-drained loamy or black soils.", color: "purple", price: modalPrice };
-        }
-        if (/chilli|turmeric|ginger|garlic|coriander|cumin|jeera|pepper|cardamom|clove|fennel|methi|ajwain|tamarind|tea|coffee/.test(lower)) {
-          return { name: commodityName, keywords: lower + " spice masala", category: "spice", season: "MARKET • SPICE", emoji: "🌶️", climate: "Warm & Humid to Moderate Climate", soil: "Friable, humus-rich well-drained loamy soils.", color: "rose", price: modalPrice };
-        }
-        return { name: commodityName, keywords: lower + " vegetable fruit horticulture", category: "horticulture", season: "MARKET • HORTICULTURE", emoji: "🥬", climate: "Moderate to Warm Indian Climate", soil: "Rich, well-drained sandy loam with organic matter.", color: "blue", price: modalPrice };
-      }
-
-      function syncMarketCropsToDirectory(marketPrices) {
-        if (!marketPrices || marketPrices.length === 0) return;
-        latestMarketPrices = marketPrices;
-
-        let updated = false;
-        const seen = new Set();
-
-        marketPrices.forEach(item => {
-          const rawName = (item.commodity || '').trim();
-          if (!rawName || rawName === 'N/A') return;
-
-          const baseName = rawName.split('(')[0].trim().toLowerCase();
-          if (seen.has(baseName)) return;
-          seen.add(baseName);
-
-          const existing = allCropsList.find(c =>
-            c.name.toLowerCase().includes(baseName) ||
-            (c.keywords && c.keywords.toLowerCase().includes(baseName))
-          );
-
-          if (existing) {
-            if (!existing.price && item.modal_price && item.modal_price !== '--') {
-              existing.price = item.modal_price;
-              updated = true;
-            }
-          } else {
-            allCropsList.push(classifyMarketCrop(rawName, item.modal_price));
-            updated = true;
-          }
-        });
-
-        if (updated) {
-          renderCrops(allCropsList);
-          window.applyFilters();
-        }
-      }
-
-      function renderCrops(cropsList) {
-        const grid = document.getElementById('cropsGrid');
-        if (!grid) return;
-
-        grid.innerHTML = cropsList.map(crop => {
-          const styles = COLOR_CLASSES[crop.color] || COLOR_CLASSES.emerald;
-          return `
-            <div class="crop-card bg-white dark:bg-slate-800 rounded-3xl p-6 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-md transition" data-category="${crop.category}" data-name="${crop.keywords}">
-              <div class="flex items-start justify-between mb-4">
-                <span class="text-4xl">${crop.emoji}</span>
-                <span class="px-2.5 py-1 text-xs font-bold ${styles.badge} rounded-full">${crop.season}</span>
-              </div>
-              <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-1">${crop.name}</h3>
-              <p class="text-xs font-medium ${styles.text} mb-3">${crop.climate}</p>
-              <p class="text-sm text-slate-600 dark:text-slate-300"><strong class="text-slate-900 dark:text-white">Soil:</strong> ${crop.soil}</p>
-              ${crop.price ? `<p class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-700 text-xs font-bold text-emerald-600 dark:text-emerald-400">📈 Live Mandi Rate: ₹${crop.price}/Qtl</p>` : ''}
-            </div>
-          `;
-        }).join('');
-      }
-
-      async function loadCropsDirectory() {
-        try {
-          const response = await fetch(`${API_BASE_URL}/crops`, { cache: 'no-store' });
-          if (!response.ok) throw new Error('API unavailable');
-          const result = await response.json();
-          if (result.data && result.data.length > 0) {
-            allCropsList = [...result.data];
-            const hasArecanut = allCropsList.some(c => c.name.toLowerCase().includes('arecanut'));
-            if (!hasArecanut) {
-              const arecanutCrop = FALLBACK_CROPS.find(c => c.name.toLowerCase().includes('arecanut'));
-              if (arecanutCrop) allCropsList.unshift(arecanutCrop);
-            }
-          }
-        } catch (err) {
-          allCropsList = [...FALLBACK_CROPS];
-        }
-        renderCrops(allCropsList);
-        if (latestMarketPrices.length > 0) syncMarketCropsToDirectory(latestMarketPrices);
-      }
-
-      window.activeCategory = 'all';
-      window.filterCategory = function(category, evt) {
-        window.activeCategory = category;
-        document.querySelectorAll('.category-btn').forEach(btn => {
-          btn.classList.remove('bg-emerald-600', 'text-white');
-          btn.classList.add('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-300');
-        });
-        const clickedBtn = evt ? evt.currentTarget : null;
-        if (clickedBtn) {
-          clickedBtn.classList.remove('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-300');
-          clickedBtn.classList.add('bg-emerald-600', 'text-white');
-        }
-        window.applyFilters();
-      };
-      window.filterCropDirectory = function() { window.applyFilters(); };
-      window.applyFilters = function() {
-        const searchInput = document.getElementById('cropSearchInput');
-        const searchQuery = searchInput ? searchInput.value.toLowerCase().trim() : '';
-        document.querySelectorAll('.crop-card').forEach(card => {
-          const matchesCategory = (window.activeCategory === 'all' || card.getAttribute('data-category') === window.activeCategory);
-          const matchesSearch = (card.getAttribute('data-name') || '').includes(searchQuery);
-          card.classList.toggle('hidden', !(matchesCategory && matchesSearch));
-        });
-      };
-      loadCropsDirectory();
-
-      // ==========================================
-      // 3. LEAF DISEASE DETECTION (CAMERA + UPLOAD)
-      // ==========================================
-      const video = document.getElementById('cameraFeed');
-      const canvas = document.getElementById('captureCanvas');
-      const photoPreview = document.getElementById('photoPreview');
-      const cameraPlaceholder = document.getElementById('cameraPlaceholder');
-      const startCameraBtn = document.getElementById('startCameraBtn');
-      const uploadLeafBtn = document.getElementById('uploadLeafBtn');
-      const leafFileInput = document.getElementById('leafFileInput');
-      const takePhotoBtn = document.getElementById('takePhotoBtn');
-      const analyzeCameraBtn = document.getElementById('analyzeCameraBtn');
-      const retakeBtn = document.getElementById('retakeBtn');
-      const resultCard = document.getElementById('diagnosisResultCard');
-
-      let currentStream = null;
-      let capturedBlob = null;
-
-      function stopCameraStream() {
-        if (currentStream) {
-          currentStream.getTracks().forEach(track => track.stop());
-          currentStream = null;
-        }
-      }
-
-      async function loadScanHistory() {
-        const historyContainer = document.getElementById('scanHistoryList');
-        if (!historyContainer) return;
-        try {
-          const response = await fetch(`${API_BASE_URL}/scan-history?limit=5`, { cache: 'no-store' });
-          if (!response.ok) return;
-          const result = await response.json();
-          const scans = result.data || [];
-          if (scans.length === 0) return;
-          historyContainer.innerHTML = scans.map(scan => `
-            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700">
-              <div>
-                <p class="font-bold text-slate-800 dark:text-white">${scan.diagnosis}</p>
-                <p class="text-xs text-slate-400">${new Date(scan.timestamp).toLocaleString()}</p>
-              </div>
-              <span class="px-2.5 py-1 text-xs font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 rounded-full">${scan.confidence}</span>
-            </div>
-          `).join('');
-        } catch (err) {}
-      }
-
-      if (startCameraBtn) {
-        startCameraBtn.addEventListener('click', async () => {
-          try {
-            currentStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-            video.srcObject = currentStream;
-            video.classList.remove('hidden');
-            cameraPlaceholder.classList.add('hidden');
-            photoPreview.classList.add('hidden');
-            resultCard.classList.add('hidden');
-            startCameraBtn.classList.add('hidden');
-            uploadLeafBtn.classList.add('hidden');
-            takePhotoBtn.classList.remove('hidden');
-            analyzeCameraBtn.classList.add('hidden');
-            retakeBtn.classList.add('hidden');
-          } catch (err) {
-            alert("Could not access the camera. Please enable permissions or use Upload Photo.");
-          }
-        });
-
-        uploadLeafBtn.addEventListener('click', () => leafFileInput.click());
-
-        leafFileInput.addEventListener('change', (e) => {
-          const file = e.target.files[0];
-          if (!file) return;
-          stopCameraStream();
-          capturedBlob = file;
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            photoPreview.src = ev.target.result;
-            video.classList.add('hidden');
-            cameraPlaceholder.classList.add('hidden');
-            photoPreview.classList.remove('hidden');
-            resultCard.classList.add('hidden');
-            startCameraBtn.classList.add('hidden');
-            uploadLeafBtn.classList.add('hidden');
-            takePhotoBtn.classList.add('hidden');
-            analyzeCameraBtn.classList.remove('hidden');
-            retakeBtn.classList.remove('hidden');
-          };
-          reader.readAsDataURL(file);
-        });
-
-        takePhotoBtn.addEventListener('click', () => {
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
-          canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-          photoPreview.src = canvas.toDataURL('image/jpeg');
-          video.classList.add('hidden');
-          photoPreview.classList.remove('hidden');
-          canvas.toBlob((blob) => { capturedBlob = blob; }, 'image/jpeg', 0.9);
-          stopCameraStream();
-          takePhotoBtn.classList.add('hidden');
-          analyzeCameraBtn.classList.remove('hidden');
-          retakeBtn.classList.remove('hidden');
-        });
-
-        retakeBtn.addEventListener('click', () => {
-          stopCameraStream();
-          photoPreview.classList.add('hidden');
-          video.classList.add('hidden');
-          cameraPlaceholder.classList.remove('hidden');
-          resultCard.classList.add('hidden');
-          analyzeCameraBtn.classList.add('hidden');
-          retakeBtn.classList.add('hidden');
-          takePhotoBtn.classList.add('hidden');
-          startCameraBtn.classList.remove('hidden');
-          uploadLeafBtn.classList.remove('hidden');
-          leafFileInput.value = '';
-          capturedBlob = null;
-        });
-
-        analyzeCameraBtn.addEventListener('click', async () => {
-          if (!capturedBlob) return;
-          const formData = new FormData();
-          formData.append('file', capturedBlob, 'leaf_scan.jpg');
-          const originalText = analyzeCameraBtn.textContent;
-          analyzeCameraBtn.textContent = "Analyzing...";
-          analyzeCameraBtn.disabled = true;
-          try {
-            const response = await fetch(`${API_BASE_URL}/analyze-leaf`, { method: 'POST', body: formData });
-            if (!response.ok) throw new Error("Server error");
-            const result = await response.json();
-            document.getElementById('resultDiagnosis').textContent = result.diagnosis;
-            document.getElementById('resultConfidence').textContent = `Confidence: ${result.confidence}`;
-            resultCard.classList.remove('hidden');
-            loadScanHistory();
-          } catch (error) {
-            alert('Could not reach the analysis service. Please ensure the server is running.');
-          } finally {
-            analyzeCameraBtn.textContent = originalText;
-            analyzeCameraBtn.disabled = false;
-          }
-        });
-      }
-      loadScanHistory();
-
-      // ==========================================
-      // 4. LIVE WEATHER (AUTOCOMPLETE + GPS + SUNRISE/SUNSET)
-      // ==========================================
-      const citySearchBtn = document.getElementById('citySearchBtn');
-      const citySearchInput = document.getElementById('citySearchInput');
-      const citySuggestions = document.getElementById('citySuggestions');
-      const gpsWeatherBtn = document.getElementById('gpsWeatherBtn');
-
-      async function getWeatherData(query) {
-        document.getElementById('weatherCity').textContent = "Searching...";
-        if (citySuggestions) citySuggestions.classList.add('hidden');
-
-        try {
-          let apiUrl = `https://api.weatherapi.com/v1/forecast.json?key=${WEATHER_API_KEY}&q=${encodeURIComponent(query)}&days=1&aqi=no`;
-          let response = await fetch(apiUrl, { cache: 'no-store' });
-
-          if (!response.ok && !query.includes(',')) {
-            const searchRes = await fetch(`https://api.weatherapi.com/v1/search.json?key=${WEATHER_API_KEY}&q=${encodeURIComponent(query)}`);
-            if (searchRes.ok) {
-              const matches = await searchRes.json();
-              if (matches.length > 0) {
-                const best = `${matches[0].lat},${matches[0].lon}`;
-                response = await fetch(`https://api.weatherapi.com/v1/forecast.json?key=${WEATHER_API_KEY}&q=${best}&days=1&aqi=no`, { cache: 'no-store' });
-              }
-            }
-          }
-
-          if (!response.ok) throw new Error('Weather error');
-          const data = await response.json();
-          const astro = data.forecast.forecastday[0].astro;
-
-          document.getElementById('weatherCity').textContent = `${data.location.name}${data.location.region ? ', ' + data.location.region : ''}`;
-          document.getElementById('weatherCondition').textContent = data.current.condition.text;
-          document.getElementById('weatherTemp').textContent = Math.round(data.current.temp_c);
-          document.getElementById('weatherWind').textContent = `${data.current.wind_kph} km/h`;
-          document.getElementById('weatherHumidity').textContent = `${data.current.humidity} %`;
-          document.getElementById('weatherFeelsLike').textContent = `${Math.round(data.current.feelslike_c)} °C`;
-          document.getElementById('weatherVis').textContent = `${data.current.vis_km} km`;
-          document.getElementById('weatherSunrise').textContent = astro.sunrise;
-          document.getElementById('weatherSunset').textContent = astro.sunset;
-          document.getElementById('weatherIcon').innerHTML = `<img src="https:${data.current.condition.icon}" alt="${data.current.condition.text}" class="w-32 h-32 mx-auto drop-shadow-2xl object-contain">`;
-        } catch (error) {
-          document.getElementById('weatherCity').textContent = "City Not Found";
-          document.getElementById('weatherCondition').textContent = "Try selecting from suggestions or tap 📍";
-          document.getElementById('weatherTemp').textContent = "--";
-          document.getElementById('weatherSunrise').textContent = "--:--";
-          document.getElementById('weatherSunset').textContent = "--:--";
-          document.getElementById('weatherIcon').innerHTML = `<span class="text-8xl">☁️</span>`;
-        }
-      }
-
-      let searchTimer = null;
-      if (citySearchInput && citySuggestions) {
-        citySearchInput.addEventListener('input', () => {
-          clearTimeout(searchTimer);
-          const q = citySearchInput.value.trim();
-          if (q.length < 2) { citySuggestions.classList.add('hidden'); return; }
-          searchTimer = setTimeout(async () => {
-            try {
-              const res = await fetch(`https://api.weatherapi.com/v1/search.json?key=${WEATHER_API_KEY}&q=${encodeURIComponent(q)}`);
-              if (!res.ok) return;
-              const cities = await res.json();
-              if (cities.length === 0) { citySuggestions.classList.add('hidden'); return; }
-              citySuggestions.innerHTML = cities.map(c => `
-                <button type="button" class="w-full text-left px-4 py-2.5 text-sm hover:bg-sky-50 dark:hover:bg-slate-700 border-b border-slate-100 dark:border-slate-700 last:border-0 transition" data-coords="${c.lat},${c.lon}" data-label="${c.name}">
-                  <span class="font-semibold">${c.name}</span>
-                  <span class="text-xs text-slate-400 block">${c.region ? c.region + ', ' : ''}${c.country}</span>
-                </button>
-              `).join('');
-              citySuggestions.classList.remove('hidden');
-              citySuggestions.querySelectorAll('button').forEach(btn => {
-                btn.addEventListener('click', () => {
-                  citySearchInput.value = btn.getAttribute('data-label');
-                  getWeatherData(btn.getAttribute('data-coords'));
-                });
-              });
-            } catch (e) { citySuggestions.classList.add('hidden'); }
-          }, 300);
-        });
-
-        document.addEventListener('click', (e) => {
-          if (!citySearchInput.contains(e.target) && !citySuggestions.contains(e.target)) {
-            citySuggestions.classList.add('hidden');
-          }
-        });
-      }
-
-      if (citySearchBtn && citySearchInput) {
-        citySearchBtn.addEventListener('click', () => { if (citySearchInput.value.trim()) getWeatherData(citySearchInput.value.trim()); });
-        citySearchInput.addEventListener('keypress', (e) => { if (e.key === 'Enter' && e.target.value.trim()) getWeatherData(e.target.value.trim()); });
-      }
-
-      if (gpsWeatherBtn) {
-        gpsWeatherBtn.addEventListener('click', () => {
-          if (!navigator.geolocation) { alert("Geolocation is not supported by your browser."); return; }
-          document.getElementById('weatherCity').textContent = "Locating...";
-          navigator.geolocation.getCurrentPosition(
-            (pos) => getWeatherData(`${pos.coords.latitude},${pos.coords.longitude}`),
-            () => { alert("Location access denied. Please search manually."); getWeatherData("Bengaluru"); }
-          );
-        });
-      }
-      getWeatherData("Bengaluru");
-
-      // ==========================================
-      // 5. LIVE DAILY MARKET PRICES (500+ RECORDS + ARECANUT)
-      // ==========================================
-      const FALLBACK_PRICES = [
-        { commodity: "Arecanut (Betelnut/Supari)", variety: "Red / Chali", market: "Shivamogga, Karnataka", min_price: "36,000", max_price: "46,500", modal_price: "42,000", arrival_date: "Today" },
-        { commodity: "Paddy (Common)", variety: "Grade A", market: "Karnal, Haryana", min_price: "2,440", max_price: "2,480", modal_price: "2,460", arrival_date: "Today" },
-        { commodity: "Wheat", variety: "Sharbati", market: "Indore, Madhya Pradesh", min_price: "2,585", max_price: "2,650", modal_price: "2,610", arrival_date: "Today" },
-        { commodity: "Onion", variety: "Red", market: "Lasalgaon, Maharashtra", min_price: "2,400", max_price: "3,850", modal_price: "3,200", arrival_date: "Today" },
-        { commodity: "Tomato", variety: "Hybrid", market: "Kolar, Karnataka", min_price: "1,800", max_price: "3,200", modal_price: "2,500", arrival_date: "Today" },
-        { commodity: "Cotton", variety: "Medium Staple", market: "Rajkot, Gujarat", min_price: "8,200", max_price: "8,600", modal_price: "8,450", arrival_date: "Today" },
-        { commodity: "Tur (Pigeon Pea)", variety: "Red", market: "Kalaburagi, Karnataka", min_price: "8,450", max_price: "8,800", modal_price: "8,650", arrival_date: "Today" },
-        { commodity: "Potato", variety: "Local", market: "Agra, Uttar Pradesh", min_price: "2,200", max_price: "2,750", modal_price: "2,450", arrival_date: "Today" }
-      ];
-
-      function renderMarketPrices(prices) {
-        const tableBody = document.getElementById('marketTableBody');
-        if (!tableBody) return;
-        tableBody.innerHTML = prices.map(item => `
-          <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition">
-            <td class="p-4 font-semibold text-slate-700 dark:text-slate-200">
-              ${item.commodity} <span class="text-xs font-normal text-slate-400 block">${item.variety || ''}</span>
-            </td>
-            <td class="p-4 text-slate-600 dark:text-slate-400">${item.market}</td>
-            <td class="p-4 text-slate-600 dark:text-slate-300">₹${item.min_price}</td>
-            <td class="p-4 text-slate-600 dark:text-slate-300">₹${item.max_price}</td>
-            <td class="p-4 text-emerald-600 font-bold">
-              ₹${item.modal_price} <span class="text-[10px] text-slate-400 font-normal block">${item.arrival_date || 'Today'}</span>
-            </td>
-          </tr>
-        `).join('');
-        syncMarketCropsToDirectory(prices);
-      }
-
-      async function loadMarketPrices() {
-        const tableBody = document.getElementById('marketTableBody');
-        if (tableBody) {
-          tableBody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-500 dark:text-slate-400">Loading live All-India Mandi prices...</td></tr>`;
-        }
-        try {
-          const response = await fetch(`${API_BASE_URL}/market-prices?limit=500`, { cache: 'no-store' });
-          if (response.ok) {
-            const result = await response.json();
-            if (result.data && result.data.length > 0) {
-              const hasArecanut = result.data.some(r => (r.commodity || '').toLowerCase().includes('arecanut'));
-              renderMarketPrices(hasArecanut ? result.data : [FALLBACK_PRICES[0], ...result.data]);
-              return;
-            }
-          }
-        } catch (err) {}
-
-        try {
-          const generalUrl = `https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070?api-key=${DATA_GOV_API_KEY}&format=json&limit=500`;
-          const arecanutUrl = `https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070?api-key=${DATA_GOV_API_KEY}&format=json&limit=20&filters[commodity]=Arecanut(Betelnut/Supari)`;
-          const [generalRes, arecanutRes] = await Promise.all([
-            fetch(generalUrl, { cache: 'no-store' }),
-            fetch(arecanutUrl, { cache: 'no-store' })
-          ]);
-          const generalData = generalRes.ok ? await generalRes.json() : { records: [] };
-          const arecanutData = arecanutRes.ok ? await arecanutRes.json() : { records: [] };
-          const combined = [...(arecanutData.records || []), ...(generalData.records || [])];
-          const records = combined.map(item => ({
-            commodity: item.commodity || 'N/A',
-            variety: item.variety || '',
-            market: `${item.market || ''}, ${item.state || ''}`,
-            min_price: item.min_price || '--',
-            max_price: item.max_price || '--',
-            modal_price: item.modal_price || '--',
-            arrival_date: item.arrival_date || 'Today'
-          }));
-          if (records.length > 0) {
-            const hasArecanut = records.some(r => (r.commodity || '').toLowerCase().includes('arecanut'));
-            renderMarketPrices(hasArecanut ? records : [FALLBACK_PRICES[0], ...records]);
-            return;
-          }
-        } catch (err) {}
-
-        renderMarketPrices(FALLBACK_PRICES);
-      }
-
-      window.filterMarketTable = function() {
-        const input = document.getElementById('marketSearchInput');
-        if (!input) return;
-        const filter = input.value.toLowerCase();
-        document.querySelectorAll('#marketTableBody tr').forEach(row => {
-          row.style.display = row.textContent.toLowerCase().includes(filter) ? '' : 'none';
-        });
-      };
-      loadMarketPrices();
-
-      // ==========================================
-      // 6. EQUIPMENT RENTAL MARKETPLACE
-      // ==========================================
-      const FALLBACK_EQUIPMENT = [
-        { name: "Mahindra 575 DI Tractor (45 HP)", type: "Tractor", location: "Mandya, Karnataka", rate: 650, unit: "Hour", operator_included: true, owner: "Ramesh Gowda", phone: "+91 98450 11223" },
-        { name: "Shaktiman 6-Feet Rotavator", type: "Rotavator", location: "Nashik, Maharashtra", rate: 900, unit: "Acre", operator_included: true, owner: "Suresh Patil", phone: "+91 98220 44556" },
-        { name: "John Deere Combine Harvester", type: "Harvester", location: "Karnal, Haryana", rate: 1800, unit: "Acre", operator_included: true, owner: "Harpreet Singh", phone: "+91 98120 77889" },
-        { name: "5 HP Solar Water Pump (Portable)", type: "Solar Pump", location: "Shivamogga, Karnataka", rate: 300, unit: "Day", operator_included: false, owner: "Mahesh Naik", phone: "+91 94480 33445" }
-      ];
-      let equipmentList = [...FALLBACK_EQUIPMENT];
-
-      function renderEquipment(list) {
-        const grid = document.getElementById('equipmentGrid');
-        if (!grid) return;
-        grid.innerHTML = list.map(item => `
-          <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between mb-2">
-                <span class="px-2.5 py-1 text-xs font-bold bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300 rounded-full">${item.type}</span>
-                <span class="text-lg font-extrabold text-emerald-600">₹${item.rate}<span class="text-xs font-normal text-slate-400">/${item.unit}</span></span>
-              </div>
-              <h3 class="text-lg font-bold text-slate-900 dark:text-white">${item.name}</h3>
-              <p class="text-xs text-slate-500 mt-1">📍 ${item.location}</p>
-              <p class="text-xs text-slate-500 mt-1">${item.operator_included ? '✅ Operator / Driver Included' : '⚙️ Self-Operated'}</p>
-            </div>
-            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between">
-              <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">👤 ${item.owner}</span>
-              <a href="tel:${item.phone}" class="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-lg transition">Call Owner</a>
-            </div>
-          </div>
-        `).join('');
-      }
-
-      async function loadEquipment() {
-        try {
-          const res = await fetch(`${API_BASE_URL}/equipment`, { cache: 'no-store' });
-          if (res.ok) {
-            const json = await res.json();
-            if (json.data && json.data.length > 0) equipmentList = json.data;
-          }
-        } catch (e) {}
-        renderEquipment(equipmentList);
-      }
-
-      const equipmentForm = document.getElementById('equipmentForm');
-      if (equipmentForm) {
-        equipmentForm.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const payload = {
-            name: document.getElementById('eqName').value,
-            type: document.getElementById('eqType').value,
-            location: document.getElementById('eqLocation').value,
-            rate: parseFloat(document.getElementById('eqRate').value),
-            unit: document.getElementById('eqUnit').value,
-            operator_included: document.getElementById('eqOperator').checked,
-            owner: document.getElementById('eqOwner').value,
-            phone: document.getElementById('eqPhone').value
-          };
-          equipmentList.unshift(payload);
-          renderEquipment(equipmentList);
-          equipmentForm.reset();
-          try {
-            await fetch(`${API_BASE_URL}/equipment`, {
-              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-            });
-          } catch (err) {}
-        });
-      }
-      loadEquipment();
-
-      // ==========================================
-      // 7. FERTILIZER & PESTICIDE DOSAGE CALCULATOR
-      // ==========================================
-      const CROP_NPK_PER_ACRE = {
-        rice: { n: 48, p: 24, k: 16 },
-        wheat: { n: 48, p: 24, k: 16 },
-        arecanut: { n: 40, p: 16, k: 56 },
-        tomato: { n: 40, p: 30, k: 30 },
-        onion: { n: 40, p: 20, k: 20 },
-        cotton: { n: 32, p: 16, k: 16 },
-        sugarcane: { n: 100, p: 40, k: 40 },
-        potato: { n: 60, p: 32, k: 40 }
-      };
-
-      const SPRAY_SPECS = {
-        neem: { name: "Neem Oil (1500 ppm)", perLiter: 3, unit: "ml", waterPerAcre: 180 },
-        fungicide: { name: "Mancozeb 75% WP", perLiter: 2, unit: "g", waterPerAcre: 200 },
-        insecticide: { name: "Imidacloprid 17.8% SL", perLiter: 0.5, unit: "ml", waterPerAcre: 180 }
-      };
-
-      function calculateDosage() {
-        const crop = document.getElementById('calcCrop').value;
-        const acres = parseFloat(document.getElementById('calcAcres').value) || 1;
-        const sprayKey = document.getElementById('calcSpray').value;
-        const npk = CROP_NPK_PER_ACRE[crop];
-
-        const dapKg = (npk.p * acres) / 0.46;
-        const nFromDap = dapKg * 0.18;
-        const remainingN = Math.max(0, (npk.n * acres) - nFromDap);
-        const ureaKg = remainingN / 0.46;
-        const mopKg = (npk.k * acres) / 0.60;
-
-        document.getElementById('resUrea').textContent = `${ureaKg.toFixed(1)} kg`;
-        document.getElementById('resDap').textContent = `${dapKg.toFixed(1)} kg`;
-        document.getElementById('resMop').textContent = `${mopKg.toFixed(1)} kg`;
-
-        const spray = SPRAY_SPECS[sprayKey];
-        const totalWater = Math.round(spray.waterPerAcre * acres);
-        const tanksNeeded = Math.ceil(totalWater / 15);
-        const perTank = (spray.perLiter * 15).toFixed(1);
-        const totalChem = (spray.perLiter * totalWater).toFixed(0);
-
-        document.getElementById('resSprayBox').innerHTML = `
-          <p class="font-bold text-slate-900 dark:text-white">${spray.name}</p>
-          <p class="mt-1">• Mix <strong>${perTank} ${spray.unit}</strong> per <strong>15L tank</strong></p>
-          <p>• Total Water: <strong>${totalWater} L</strong> (~${tanksNeeded} tanks for ${acres} acre)</p>
-          <p>• Total Chemical Needed: <strong>${totalChem} ${spray.unit}</strong></p>
-        `;
-      }
-
-      const calcBtn = document.getElementById('calculateDosageBtn');
-      if (calcBtn) {
-        calcBtn.addEventListener('click', calculateDosage);
-        calculateDosage();
-      }
-
-      // ==========================================
-      // 8. SOIL HEALTH CARD & GOOGLE MAPS FIELD MAP
-      // ==========================================
-      let soilMap = null;
-      let soilMarker = null;
-      let selectedLat = 12.9716;
-      let selectedLng = 77.5946;
-
-      function updatePinnedLocation(lat, lng) {
-        selectedLat = lat;
-        selectedLng = lng;
-        if (soilMarker) soilMarker.setLatLng([lat, lng]);
-        if (soilMap) soilMap.setView([lat, lng], 16);
-        document.getElementById('pinnedCoords').textContent = `Selected: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-        const gMapsLink = document.getElementById('openGoogleMapsLink');
-        if (gMapsLink) gMapsLink.href = `https://www.google.com/maps?q=${lat},${lng}`;
-      }
-
-      function initSoilMap() {
-        if (soilMap || typeof L === 'undefined') return;
-
-        const googleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
-          maxZoom: 20, attribution: '© Google Maps'
-        });
-        const googleStreets = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
-          maxZoom: 20, attribution: '© Google Maps'
-        });
-        const openStreetMap = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19, attribution: '© OpenStreetMap'
-        });
-
-        soilMap = L.map('soilMap', {
-          center: [selectedLat, selectedLng],
-          zoom: 15,
-          layers: [googleHybrid]
-        });
-
-        L.control.layers({
-          "🛰️ Google Satellite": googleHybrid,
-          "🗺️ Google Streets": googleStreets,
-          "🌍 OpenStreetMap": openStreetMap
-        }).addTo(soilMap);
-
-        soilMarker = L.marker([selectedLat, selectedLng], { draggable: true }).addTo(soilMap);
-        soilMap.on('click', (e) => updatePinnedLocation(e.latlng.lat, e.latlng.lng));
-        soilMarker.on('dragend', () => {
-          const pos = soilMarker.getLatLng();
-          updatePinnedLocation(pos.lat, pos.lng);
-        });
-      }
-
-      const soilGpsBtn = document.getElementById('soilGpsBtn');
-      if (soilGpsBtn) {
-        soilGpsBtn.addEventListener('click', () => {
-          if (!navigator.geolocation) {
-            alert("Geolocation is not supported by your browser.");
-            return;
-          }
-          soilGpsBtn.textContent = "Locating...";
-          navigator.geolocation.getCurrentPosition(
-            (pos) => {
-              initSoilMap();
-              updatePinnedLocation(pos.coords.latitude, pos.coords.longitude);
-              soilGpsBtn.textContent = "📍 My Farm (GPS)";
-            },
-            () => {
-              alert("Location access denied. Tap the map to pin your field manually.");
-              soilGpsBtn.textContent = "📍 My Farm (GPS)";
-            }
-          );
-        });
-      }
-
-      const soilForm = document.getElementById('soilCardForm');
-      if (soilForm) {
-        soilForm.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const ph = parseFloat(document.getElementById('soilPh').value);
-          const oc = parseFloat(document.getElementById('soilOc').value);
-          const n = parseFloat(document.getElementById('soilN').value);
-          const p = parseFloat(document.getElementById('soilP').value);
-          const k = parseFloat(document.getElementById('soilK').value);
-
-          let soilType = "Neutral (Ideal)", crops = "Rice, Wheat, Tomato, Sugarcane, Maize, Onion", amendment = "Soil pH is balanced. Maintain with organic compost.";
-          if (ph < 6.5) {
-            soilType = "Acidic Soil";
-            crops = "Arecanut, Coffee, Tea, Black Pepper, Potato, Ginger";
-            amendment = "Apply Agricultural Lime (200–300 kg/acre) to raise pH.";
-          } else if (ph > 7.5) {
-            soilType = "Alkaline Soil";
-            crops = "Cotton, Barley, Mustard, Sugarbeet, Pomegranate";
-            amendment = "Apply Gypsum (250–400 kg/acre) and green manure to lower pH.";
-          }
-
-          const ocStatus = oc < 0.5 ? "Low (Add 4–5 tonnes FYM/Vermicompost per acre)" : "Good";
-          const recBox = document.getElementById('soilRecommendation');
-          recBox.innerHTML = `
-            <p class="font-bold text-emerald-800 dark:text-emerald-300">✅ Soil Profile: ${soilType} (pH ${ph})</p>
-            <p><strong>Best Suited Crops:</strong> ${crops}</p>
-            <p><strong>Soil Amendment:</strong> ${amendment}</p>
-            <p><strong>Organic Carbon:</strong> ${ocStatus}</p>
-          `;
-          recBox.classList.remove('hidden');
-
-          try {
-            await fetch(`${API_BASE_URL}/soil-cards`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                field_name: document.getElementById('soilFieldName').value,
-                ph, nitrogen: n, phosphorus: p, potassium: k, organic_carbon: oc,
-                lat: selectedLat, lng: selectedLng
-              })
-            });
-          } catch (err) {}
-        });
-      }
-
-      // ==========================================
-      // 9. CONTRACT FARMING & DIRECT BUYER CONNECT
-      // ==========================================
-      const FALLBACK_LEADS = [
-        { buyer: "FreshBasket Retail Chain", buyer_type: "Retail Chain", crop: "Organic Tomatoes", quantity: "5 Tonnes", price_offer: "₹2,800 / Quintal", location: "Bengaluru, Karnataka", contact: "+91 99001 55667" },
-        { buyer: "Malnad Spice Exports", buyer_type: "Food Processor", crop: "Arecanut (Red / Chali)", quantity: "3 Tonnes", price_offer: "₹43,500 / Quintal", location: "Shivamogga, Karnataka", contact: "+91 94481 99887" },
-        { buyer: "Deccan Agro Foods", buyer_type: "Wholesaler", crop: "Red Onion (Grade A)", quantity: "12 Tonnes", price_offer: "₹3,400 / Quintal", location: "Pune, Maharashtra", contact: "+91 98230 22334" },
-        { buyer: "GreenLeaf Organic Kitchens", buyer_type: "Restaurant Chain", crop: "Basmati Paddy", quantity: "2 Tonnes", price_offer: "₹4,200 / Quintal", location: "Hyderabad, Telangana", contact: "+91 98490 66778" }
-      ];
-      let buyerLeadsList = [...FALLBACK_LEADS];
-
-      function renderBuyerLeads(list) {
-        const grid = document.getElementById('buyerLeadsGrid');
-        if (!grid) return;
-        grid.innerHTML = list.map(lead => `
-          <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between mb-2">
-                <span class="px-2.5 py-1 text-xs font-bold bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 rounded-full">${lead.buyer_type}</span>
-                <span class="text-sm font-extrabold text-emerald-600">${lead.price_offer}</span>
-              </div>
-              <h3 class="text-lg font-bold text-slate-900 dark:text-white">Wanted: ${lead.crop}</h3>
-              <p class="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1">📦 Quantity: ${lead.quantity}</p>
-              <p class="text-xs text-slate-500 mt-1">📍 ${lead.location}</p>
-            </div>
-            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between">
-              <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">🏢 ${lead.buyer}</span>
-              <a href="tel:${lead.contact}" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition">Contact Buyer</a>
-            </div>
-          </div>
-        `).join('');
-      }
-
-      async function loadBuyerLeads() {
-        try {
-          const res = await fetch(`${API_BASE_URL}/buyer-leads`, { cache: 'no-store' });
-          if (res.ok) {
-            const json = await res.json();
-            if (json.data && json.data.length > 0) buyerLeadsList = json.data;
-          }
-        } catch (e) {}
-        renderBuyerLeads(buyerLeadsList);
-      }
-
-      const buyerLeadForm = document.getElementById('buyerLeadForm');
-      if (buyerLeadForm) {
-        buyerLeadForm.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const payload = {
-            buyer: document.getElementById('leadBuyer').value,
-            buyer_type: document.getElementById('leadType').value,
-            crop: document.getElementById('leadCrop').value,
-            quantity: document.getElementById('leadQty').value,
-            price_offer: document.getElementById('leadPrice').value,
-            location: document.getElementById('leadLocation').value,
-            contact: document.getElementById('leadContact').value
-          };
-          buyerLeadsList.unshift(payload);
-          renderBuyerLeads(buyerLeadsList);
-          buyerLeadForm.reset();
-          try {
-            await fetch(`${API_BASE_URL}/buyer-leads`, {
-              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-            });
-          } catch (err) {}
-        });
-      }
-      loadBuyerLeads();
-
-      // ==========================================
-      // 10. FULL-SITE TRANSLATION & VOICE ASSISTANT
-      // ==========================================
-      const VOICE_MESSAGES = {
-        "en-IN": {
-          listening: "🎙️ Listening... Say 'Weather', 'Market', 'Crops', or 'Rentals'",
-          responses: {
-            weather: "Opening live weather forecast.",
-            market: "Opening daily Mandi market prices.",
-            crop: "Opening Indian crops directory.",
-            disease: "Opening AI leaf disease scanner.",
-            equipment: "Opening tractor and machinery rentals.",
-            calculator: "Opening fertilizer NPK calculator.",
-            soil: "Opening soil health card and Google Map.",
-            buyers: "Opening direct buyer connect board.",
-            home: "Returning to home page.",
-            unknown: "Sorry, I did not understand. Try saying Weather, Market, Crops, or Rentals."
-          }
-        },
-        "kn-IN": {
-          listening: "🎙️ ಕೇಳಿಸಿಕೊಳ್ಳುತ್ತಿದೆ... 'ಹವಾಮಾನ', 'ಮಾರುಕಟ್ಟೆ', ಅಥವಾ 'ಬೆಳೆಗಳು' ಎಂದು ಹೇಳಿ",
-          responses: {
-            weather: "ಹವಾಮಾನ ಮುನ್ಸೂಚನೆ ತೆರೆಯಲಾಗುತ್ತಿದೆ.",
-            market: "ದೈನಂದಿನ ಮಂಡಿ ಮಾರುಕಟ್ಟೆ ದರಗಳನ್ನು ತೆರೆಯಲಾಗುತ್ತಿದೆ.",
-            crop: "ಭಾರತೀಯ ಬೆಳೆಗಳ ಮಾಹಿತಿಯನ್ನು ತೆರೆಯಲಾಗುತ್ತಿದೆ.",
-            disease: "ಎಲೆ ರೋಗ ಪತ್ತೆ ಸ್ಕ್ಯಾನರ್ ತೆರೆಯಲಾಗುತ್ತಿದೆ.",
-            equipment: "ಟ್ರ್ಯಾಕ್ಟರ್ ಮತ್ತು ಯಂತ್ರೋಪಕರಣಗಳ ಬಾಡಿಗೆ ತೆರೆಯಲಾಗುತ್ತಿದೆ.",
-            calculator: "ರಸಗೊಬ್ಬರ ಲೆಕ್ಕಾಚಾರ ತೆರೆಯಲಾಗುತ್ತಿದೆ.",
-            soil: "ಮಣ್ಣಿನ ಆರೋಗ್ಯ ಕಾರ್ಡ್ ತೆರೆಯಲಾಗುತ್ತಿದೆ.",
-            buyers: "ನೇರ ಖರೀದಿದಾರರ ಪಟ್ಟಿ ತೆರೆಯಲಾಗುತ್ತಿದೆ.",
-            home: "ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಲಾಗುತ್ತಿದೆ.",
-            unknown: "ಕ್ಷಮಿಸಿ, ಅರ್ಥವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಹವಾಮಾನ, ಮಾರುಕಟ್ಟೆ, ಅಥವಾ ಬೆಳೆಗಳು ಎಂದು ಹೇಳಿ."
-          }
-        },
-        "hi-IN": {
-          listening: "🎙️ सुन रहा हूँ... 'मौसम', 'मंडी भाव', 'फसलें', या 'किराया' बोलें",
-          responses: {
-            weather: "लाइव मौसम पूर्वानुमान खोला जा रहा है।",
-            market: "दैनिक मंडी भाव खोले जा रहे हैं।",
-            crop: "भारतीय फसलों की जानकारी खोली जा रही है।",
-            disease: "पत्ती रोग जांच स्कैनर खोला जा रहा है।",
-            equipment: "ट्रैक्टर और मशीनरी किराया खोला जा रहा है।",
-            calculator: "खाद और छिड़काव कैलकुलेटर खोला जा रहा है।",
-            soil: "मृदा स्वास्थ्य कार्ड और मैप खोला जा रहा है।",
-            buyers: "सीधे खरीदार बोर्ड खोला जा रहा है।",
-            home: "होम पेज पर वापस जा रहे हैं।",
-            unknown: "क्षमा करें, समझ नहीं आया। कृपया मौसम, मंडी भाव, या फसलें बोलें।"
-          }
-        },
-        "te-IN": {
-          listening: "🎙️ వింటున్నాను... 'వాతావరణం', 'మార్కెట్', లేదా 'పంటలు' అని చెప్పండి",
-          responses: {
-            weather: "వాతావరణ వివరాలు తెరుస్తున్నాము.",
-            market: "రోజువారీ మార్కెట్ ధరలు తెరుస్తున్నాము.",
-            crop: "పంటల సమాచారం తెరుస్తున్నాము.",
-            disease: "ఆకు వ్యాధి స్కానర్ తెరుస్తున్నాము.",
-            equipment: "ట్రాక్టర్ మరియు యంత్రాల అద్దె తెరుస్తున్నాము.",
-            calculator: "ఎరువుల కాలిక్యులేటర్ తెరుస్తున్నాము.",
-            soil: "నేల ఆరోగ్య కార్డు తెరుస్తున్నాము.",
-            buyers: "నేరుగా కొనుగోలుదారుల బోర్డు తెరుస్తున్నాము.",
-            home: "హోమ్ పేజీకి వెళ్తున్నాము.",
-            unknown: "క్షమించండి, అర్థం కాలేదు. వాతావరణం, మార్కెట్, లేదా పంటలు అని చెప్పండి."
-          }
-        },
-        "ta-IN": {
-          listening: "🎙️ கேட்கிறது... 'வானிலை', 'சந்தை', அல்லது 'பயிர்கள்' என்று சொல்லுங்கள்",
-          responses: {
-            weather: "வானிலை அறிக்கை திறக்கப்படுகிறது.",
-            market: "தினசரி சந்தை விலைகள் திறக்கப்படுகின்றன.",
-            crop: "பயிர் விவரங்கள் திறக்கப்படுகின்றன.",
-            disease: "இலை நோய் கண்டறிதல் திறக்கப்படுகிறது.",
-            equipment: "டிராக்டர் வாடகை திறக்கப்படுகிறது.",
-            calculator: "உர அளவு கணிப்பான் திறக்கப்படுகிறது.",
-            soil: "மண் வள அட்டை திறக்கப்படுகிறது.",
-            buyers: "நேரடி வாங்குபவர்கள் பக்கம் திறக்கப்படுகிறது.",
-            home: "முகப்பு பக்கத்திற்கு செல்கிறது.",
-            unknown: "மன்னிக்கவும், புரியவில்லை. வானிலை, சந்தை, அல்லது பயிர்கள் என்று சொல்லுங்கள்."
-          }
-        },
-        "mr-IN": {
-          listening: "🎙️ ऐकत आहे... 'हवामान', 'बाजारभाव', किंवा 'पिके' बोला",
-          responses: {
-            weather: "हवामान अंदाज उघडत आहे.",
-            market: "दैनिक बाजारभाव उघडत आहे.",
-            crop: "पिकांची माहिती उघडत आहे.",
-            disease: "पानांचे रोग निदान उघडत आहे.",
-            equipment: "ट्रॅक्टर आणि अवजारे भाडे उघडत आहे.",
-            calculator: "खत मात्रा कॅल्क्युलेटर उघडत आहे.",
-            soil: "माती आरोग्य पत्रिका उघडत आहे.",
-            buyers: "थेट खरेदीदार बोर्ड उघडत आहे.",
-            home: "मुख्यपृष्ठावर जात आहे.",
-            unknown: "क्षमस्व, समजले नाही. कृपया हवामान, बाजारभाव, किंवा पिके बोला."
-          }
-        }
-      };
-
-      let currentLang = localStorage.getItem('agritech_lang') || 'en-IN';
-      const langSelector = document.getElementById('langSelector');
-
-      function setTranslateCookie(shortLang) {
-        const domain = window.location.hostname;
-        if (shortLang === 'en') {
-          document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-          document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=${domain};`;
-          document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.${domain};`;
+    }
+
+    function switchTab(tabId) {
+      ["disease", "weather", "market", "npk", "market-hub"].forEach((id) => {
+        document.getElementById(`sec-${id}`).classList.toggle("hidden", id !== tabId);
+        const btn = document.getElementById(`nav-${id}`);
+        if (id === tabId) {
+          btn.classList.add("tab-active");
+          btn.classList.remove("text-slate-600", "hover:bg-slate-100");
         } else {
-          document.cookie = `googtrans=/en/${shortLang}; path=/;`;
-          document.cookie = `googtrans=/en/${shortLang}; path=/; domain=${domain};`;
+          btn.classList.remove("tab-active");
+          btn.classList.add("text-slate-600", "hover:bg-slate-100");
         }
+      });
+    }
+
+    async function wakeAndCheckBackend() {
+      const pill = document.getElementById("server-status");
+      try {
+        const res = await fetch(`${API_BASE}/`);
+        if (res.ok) {
+          pill.className = "text-xs px-2.5 py-1 rounded-full bg-green-100 text-green-800 font-semibold";
+          pill.textContent = "● API Online";
+          return true;
+        }
+      } catch (e) {}
+      pill.className = "text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-800 font-semibold";
+      pill.textContent = "● API Waking Up...";
+      return false;
+    }
+
+    function previewLeaf(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const preview = document.getElementById("leaf-preview");
+      const placeholder = document.getElementById("upload-placeholder");
+      preview.src = URL.createObjectURL(file);
+      preview.classList.remove("hidden");
+      placeholder.classList.add("hidden");
+      document.getElementById("disease-error").classList.add("hidden");
+    }
+
+    function resetLeaf() {
+      document.getElementById("leaf-input").value = "";
+      document.getElementById("leaf-preview").classList.add("hidden");
+      document.getElementById("upload-placeholder").classList.remove("hidden");
+      document.getElementById("diagnosis-result").classList.add("hidden");
+      document.getElementById("disease-error").classList.add("hidden");
+    }
+
+    async function analyzeLeaf() {
+      const input = document.getElementById("leaf-input");
+      const errBox = document.getElementById("disease-error");
+      const btn = document.getElementById("analyze-btn");
+
+      errBox.classList.add("hidden");
+      if (!input.files || !input.files[0]) {
+        errBox.textContent = "Please select or capture a leaf photo first.";
+        errBox.classList.remove("hidden");
+        return;
       }
 
-      function applyLanguage(lang, isUserAction = true) {
-        currentLang = VOICE_MESSAGES[lang] ? lang : 'en-IN';
-        localStorage.setItem('agritech_lang', currentLang);
-        if (langSelector) langSelector.value = currentLang;
+      const formData = new FormData();
+      formData.append("file", input.files[0]);
 
-        const shortLang = currentLang.split('-')[0];
-        setTranslateCookie(shortLang);
+      btn.disabled = true;
+      btn.textContent = "Analyzing...";
 
-        if (!isUserAction) return;
+      try {
+        const response = await fetch(`${API_BASE}/analyze-leaf`, {
+          method: "POST",
+          body: formData,
+        });
 
-        // Clean reload guarantees Google Translate translates every page & hidden section
-        window.location.reload();
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.detail || `Server returned HTTP ${response.status}`);
+        }
+
+        document.getElementById("res-crop").textContent = data.crop_name || "Crop";
+        document.getElementById("res-disease").textContent = data.disease_name || "Result";
+        document.getElementById("res-confidence").textContent = `${Number(data.confidence || 95).toFixed(1)}% Match`;
+        document.getElementById("res-symptoms").textContent = data.symptoms || "";
+        document.getElementById("res-pesticide").textContent = data.pesticide || "";
+        document.getElementById("res-dosage").textContent = `Dosage: ${data.dosage || ""}`;
+        document.getElementById("res-organic").textContent = data.organic_remedy || "";
+
+        const prevList = document.getElementById("res-prevention");
+        prevList.innerHTML = "";
+        (data.preventive_measures || []).forEach((tip) => {
+          const li = document.createElement("li");
+          li.textContent = tip;
+          prevList.appendChild(li);
+        });
+
+        latestDiagnosisText = `Detected ${data.disease_name} on ${data.crop_name}. Recommended treatment is ${data.pesticide}, dosage ${data.dosage}.`;
+        document.getElementById("diagnosis-result").classList.remove("hidden");
+        loadScanHistory();
+      } catch (err) {
+        errBox.innerHTML = `<strong>Analysis Error:</strong> ${err.message}`;
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Analyze Crop Health";
       }
+    }
 
-      if (langSelector) {
-        langSelector.value = currentLang;
-        langSelector.addEventListener('change', (e) => applyLanguage(e.target.value, true));
+    function speakDiagnosis() {
+      if (!latestDiagnosisText || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(latestDiagnosisText);
+      window.speechSynthesis.speak(utter);
+    }
+
+    async function loadScanHistory() {
+      const container = document.getElementById("scan-history-list");
+      try {
+        const res = await fetch(`${API_BASE}/scan-history?limit=5`);
+        const scans = await res.json();
+        if (!Array.isArray(scans) || scans.length === 0) {
+          container.innerHTML = `<p class="text-slate-400">No scans recorded yet.</p>`;
+          return;
+        }
+        container.innerHTML = scans
+          .map(
+            (s) => `
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div>
+              <p class="font-semibold text-slate-800">${s.crop_name} — ${s.disease_name}</p>
+              <p class="text-xs text-slate-500">${s.pesticide || ""}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${
+              s.is_healthy ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"
+            }">
+              ${Number(s.confidence || 90).toFixed(1)}%
+            </span>
+          </div>`
+          )
+          .join("");
+      } catch (e) {
+        container.innerHTML = `<p class="text-slate-400">Unable to load scan history right now.</p>`;
       }
+    }
 
-      function speakText(text) {
-        if (!('speechSynthesis' in window)) return;
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = currentLang;
-        utterance.rate = 0.95;
-        window.speechSynthesis.speak(utterance);
+    async function loadWeather() {
+      const city = document.getElementById("weather-city").value.trim() || "Bengaluru";
+      try {
+        const res = await fetch(`${API_BASE}/weather?city=${encodeURIComponent(city)}`);
+        const w = await res.json();
+        if (!res.ok) throw new Error(w.detail || "Weather error");
+        document.getElementById("w-temp").textContent = `${w.temperature_c}°C`;
+        document.getElementById("w-city").textContent = w.city;
+        document.getElementById("w-humidity").textContent = `${w.humidity_percent}%`;
+        document.getElementById("w-wind").textContent = `${w.wind_kmh} km/h`;
+        document.getElementById("w-rain").textContent = `${w.rain_probability}%`;
+        document.getElementById("w-advisory").textContent = w.spray_advisory;
+      } catch (e) {
+        document.getElementById("w-advisory").textContent = e.message;
       }
+    }
 
-      const voiceBtn = document.getElementById('voiceAssistantBtn');
-      const voiceBubble = document.getElementById('voiceStatusBubble');
-      const voiceText = document.getElementById('voiceStatusText');
+    async function loadMarketPrices() {
+      const tbody = document.getElementById("market-tbody");
+      try {
+        const res = await fetch(`${API_BASE}/market-prices?limit=100`);
+        allMarketPrices = await res.json();
+        renderMarketPrices(allMarketPrices);
+      } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-red-500">Failed to load market prices.</td></tr>`;
+      }
+    }
+
+    function renderMarketPrices(list) {
+      const tbody = document.getElementById("market-tbody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">No matching crops found.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list
+        .map(
+          (m) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-3 font-semibold text-slate-900">${m.crop}</td>
+          <td class="py-3 px-3 text-slate-600">${m.variety}</td>
+          <td class="py-3 px-3 text-slate-600">${m.mandi}</td>
+          <td class="py-3 px-3 text-slate-600">₹${m.min_price} – ₹${m.max_price}</td>
+          <td class="py-3 px-3 font-bold text-green-700">₹${m.modal_price} / ${m.unit}</td>
+        </tr>`
+        )
+        .join("");
+    }
+
+    function filterMarketPrices() {
+      const q = document.getElementById("market-search").value.toLowerCase();
+      renderMarketPrices(
+        allMarketPrices.filter(
+          (m) => m.crop.toLowerCase().includes(q) || m.mandi.toLowerCase().includes(q)
+        )
+      );
+    }
+
+    function calculateNPK() {
+      const ratesHa = {
+        rice: [100, 50, 50],
+        wheat: [120, 60, 40],
+        tomato: [150, 100, 100],
+        potato: [180, 80, 100],
+        maize: [120, 60, 40],
+        cotton: [100, 50, 50],
+      };
+      const crop = document.getElementById("npk-crop").value;
+      const acres = parseFloat(document.getElementById("npk-acres").value) || 0;
+      const ha = acres * 0.4047;
+      const [n, p, k] = ratesHa[crop] || [100, 50, 50];
+
+      const dapKg = Math.round((p * ha) / 0.46);
+      const nFromDap = dapKg * 0.18;
+      const remN = Math.max(0, n * ha - nFromDap);
+      const ureaKg = Math.round(remN / 0.46);
+      const mopKg = Math.round((k * ha) / 0.6);
+
+      document.getElementById("res-urea").textContent = `${ureaKg} kg`;
+      document.getElementById("res-urea-bags").textContent = `${(ureaKg / 45).toFixed(1)} bags (45 kg)`;
+      document.getElementById("res-dap").textContent = `${dapKg} kg`;
+      document.getElementById("res-dap-bags").textContent = `${(dapKg / 50).toFixed(1)} bags (50 kg)`;
+      document.getElementById("res-mop").textContent = `${mopKg} kg`;
+      document.getElementById("res-mop-bags").textContent = `${(mopKg / 50).toFixed(1)} bags (50 kg)`;
+    }
+
+    async function loadHubData() {
+      try {
+        const [eqRes, leadRes] = await Promise.all([
+          fetch(`${API_BASE}/equipment`),
+          fetch(`${API_BASE}/buyer-leads`),
+        ]);
+        const eqs = await eqRes.json();
+        const leads = await leadRes.json();
+
+        document.getElementById("equipment-list").innerHTML = eqs
+          .map(
+            (e) => `
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="flex justify-between items-start">
+              <p class="font-bold text-slate-900">${e.name}</p>
+              <span class="text-xs font-bold px-2 py-0.5 rounded bg-green-100 text-green-800">${e.rate}</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-1">📍 ${e.location} • Owner: ${e.owner}</p>
+            <p class="text-xs text-green-700 font-semibold mt-1">📞 ${e.contact}</p>
+          </div>`
+          )
+          .join("");
+
+        document.getElementById("buyer-leads-list").innerHTML = leads
+          .map(
+            (l) => `
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="flex justify-between items-start">
+              <p class="font-bold text-slate-900">${l.crop} (${l.quantity})</p>
+              <span class="text-xs font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">${l.offered_price}</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-1">🏢 ${l.buyer_name} • 📍 ${l.location}</p>
+            <p class="text-xs text-green-700 font-semibold mt-1">📞 ${l.contact}</p>
+          </div>`
+          )
+          .join("");
+      } catch (e) {}
+    }
+
+    function startVoiceAssistant() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-      function handleVoiceCommand(transcript) {
-        const text = transcript.toLowerCase();
-        const r = VOICE_MESSAGES[currentLang].responses;
-
-        if (/weather|rain|temperature|ಹವಾಮಾನ|ಮಳೆ|मौसम|बारिश|వాతావరణం|வானிலை|हवामान/.test(text)) {
-          navigateToPage('weather'); speakText(r.weather);
-        } else if (/market|price|mandi|rate|ಮಾರುಕಟ್ಟೆ|ದರ|ಬೆಲೆ|मंडी|भाव|मार्केट|ధర|சந்தை|விலை|बाजारभाव/.test(text)) {
-          navigateToPage('market'); speakText(r.market);
-        } else if (/crop|arecanut|rice|wheat|tomato|onion|ಬೆಳೆ|ಅಡಿಕೆ|फसल|పంట|பயிர்|पिके/.test(text)) {
-          navigateToPage('crop'); speakText(r.crop);
-        } else if (/disease|leaf|scan|camera|ರೋಗ|ಎಲೆ|रोग|पत्ती|వ్యాధి|நோய்|இலை/.test(text)) {
-          navigateToPage('disease'); speakText(r.disease);
-        } else if (/tractor|rent|equipment|machinery|ಟ್ರ್ಯಾಕ್ಟರ್|ಬಾಡಿಗೆ|ट्रैक्टर|किराया|ట్రాక్టర్|அద్దె|டிராக்டர்|वाடகை|भाडे/.test(text)) {
-          navigateToPage('equipment'); speakText(r.equipment);
-        } else if (/fertilizer|urea|dap|npk|spray|ಗೊಬ್ಬರ|खाद|यूरिया|ఎరువు|உரம்|खत/.test(text)) {
-          navigateToPage('calculator'); speakText(r.calculator);
-        } else if (/soil|map|ph|ಮಣ್ಣು|मिट्टी|నేల|மண்|माती/.test(text)) {
-          navigateToPage('soil'); speakText(r.soil);
-        } else if (/buyer|sell|contract|ಖರೀದಿದಾರ|खरीदार|కొనుగోలు|வாங்கு|खरेदीदार/.test(text)) {
-          navigateToPage('buyers'); speakText(r.buyers);
-        } else if (/home|ಮುಖಪುಟ|होम|హోమ్|முகப்பு|मुख्यपृष्ठ/.test(text)) {
-          navigateToPage('home'); speakText(r.home);
-        } else {
-          speakText(r.unknown);
-        }
+      if (!SpeechRecognition) {
+        alert("Voice recognition is not supported in this browser.");
+        return;
       }
+      const recognition = new SpeechRecognition();
+      recognition.lang = "en-IN";
+      recognition.onresult = (event) => {
+        const cmd = event.results[0][0].transcript.toLowerCase();
+        if (cmd.includes("weather")) switchTab("weather");
+        else if (cmd.includes("price") || cmd.includes("market") || cmd.includes("mandi")) switchTab("market");
+        else if (cmd.includes("fertilizer") || cmd.includes("npk")) switchTab("npk");
+        else if (cmd.includes("rent") || cmd.includes("buyer") || cmd.includes("equipment")) switchTab("market-hub");
+        else switchTab("disease");
+      };
+      recognition.start();
+    }
 
-      if (voiceBtn) {
-        if (!SpeechRecognition) {
-          voiceBtn.addEventListener('click', () => {
-            alert("Voice recognition is best supported in Chrome, Edge, or Brave browsers.");
-          });
-        } else {
-          const recognition = new SpeechRecognition();
-          recognition.interimResults = false;
-          recognition.maxAlternatives = 1;
-
-          voiceBtn.addEventListener('click', () => {
-            recognition.lang = currentLang;
-            voiceBubble.classList.remove('hidden');
-            voiceText.textContent = VOICE_MESSAGES[currentLang].listening;
-            voiceBtn.classList.add('animate-pulse', 'bg-red-600');
-            recognition.start();
-          });
-
-          recognition.onresult = (event) => {
-            const transcript = event.results[0][0].transcript;
-            voiceText.textContent = `🗣️ "${transcript}"`;
-            handleVoiceCommand(transcript);
-            setTimeout(() => voiceBubble.classList.add('hidden'), 3500);
-          };
-
-          recognition.onerror = () => {
-            voiceText.textContent = "Could not hear clearly. Tap 🎙️ to try again.";
-            setTimeout(() => voiceBubble.classList.add('hidden'), 2500);
-          };
-
-          recognition.onend = () => {
-            voiceBtn.classList.remove('animate-pulse', 'bg-red-600');
-          };
-        }
-      }
+    window.addEventListener("DOMContentLoaded", async () => {
+      calculateNPK();
+      await wakeAndCheckBackend();
+      loadScanHistory();
+      loadWeather();
+      loadMarketPrices();
+      loadHubData();
     });
   </script>
-
-  <!-- Google Translate Engine -->
-  <script>
-    function googleTranslateElementInit() {
-      new google.translate.TranslateElement({
-        pageLanguage: 'en',
-        includedLanguages: 'en,kn,hi,te,ta,mr',
-        autoDisplay: false
-      }, 'google_translate_element');
-    }
-  </script>
-  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
-  <script src="yolo-disease.js" defer></script>
 </body>
 </html>
