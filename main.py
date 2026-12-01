@@ -1,20 +1,23 @@
-from fastapi import FastAPI, File, UploadFile, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from typing import Optional
-from datetime import datetime, timezone
-from pymongo import MongoClient
-from google import genai
-from google.genai import types
-import uvicorn
-import requests
-import urllib.parse
 import json
 import os
+import re
+from datetime import datetime, timezone
+from typing import List, Optional
 
-app = FastAPI(title="AgriTech API")
+import httpx
+import uvicorn
+from dotenv import load_dotenv
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from google import genai
+from google.genai import types
+from pydantic import BaseModel
+from pymongo import MongoClient
 
-# --- CORS SETUP ---
+load_dotenv()
+
+app = FastAPI(title="AgriTech Smart Farming API", version="2.1.0")
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -23,357 +26,373 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# --- CONFIGURATION ---
-MONGO_URI = os.environ.get(
-    "MONGO_URI",
-    "mongodb+srv://harshithr391_db_user:qMGsCUzjZ4sn7I63@cluster0.drf4pro.mongodb.net/?retryWrites=true&w=majority"
-)
-DATA_GOV_API_KEY = os.environ.get(
-    "DATA_GOV_API_KEY",
-    "579b464db66ec23bdd000001cc291d62f61d40dc53fb4f79cf103d79"
-)
-MANDI_RESOURCE_ID = "9ef84268-d588-465a-a308-a864a43d0070"
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
-
-# --- DATABASE CONNECTION ---
+# --- Database Setup (MongoDB Atlas with In-Memory Fallback) ---
+MONGO_URI = os.getenv("MONGO_URI") or os.getenv("MONGODB_URI") or ""
 db = None
-crops_collection = None
-scans_collection = None
-market_collection = None
-equipment_collection = None
-soil_collection = None
-buyer_leads_collection = None
 
-try:
-    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
-    client.admin.command("ping")
-    db = client["agritech_db"]
-    crops_collection = db["crops"]
-    scans_collection = db["leaf_scans"]
-    market_collection = db["market_prices"]
-    equipment_collection = db["equipment_rentals"]
-    soil_collection = db["soil_health_cards"]
-    buyer_leads_collection = db["buyer_leads"]
-    print("✅ Connected to MongoDB Atlas successfully.")
-except Exception as e:
-    print(f"⚠️ Database Connection Warning: {e}")
-
-# --- 41 MAJOR INDIAN CROPS DATASET (INCLUDING ARECANUT) ---
-DEFAULT_CROPS = [
-    {"name": "Rice (Paddy)", "keywords": "rice paddy dhan", "category": "cereal", "season": "KHARIF • CEREAL", "emoji": "🌾", "climate": "Hot & Humid (20°C–37°C)", "soil": "Clayey loams retaining standing water.", "color": "emerald"},
-    {"name": "Wheat (Gehun)", "keywords": "wheat gehun", "category": "cereal", "season": "RABI • CEREAL", "emoji": "🌾", "climate": "Cool Winter (10°C–15°C)", "soil": "Well-drained fertile loams.", "color": "amber"},
-    {"name": "Maize (Makka)", "keywords": "maize makka corn", "category": "cereal", "season": "KHARIF • CEREAL", "emoji": "🌽", "climate": "Warm Climate (21°C–27°C)", "soil": "Old alluvial soil with good drainage.", "color": "emerald"},
-    {"name": "Jowar (Sorghum)", "keywords": "jowar sorghum millet", "category": "cereal", "season": "KHARIF / RABI • MILLET", "emoji": "🌾", "climate": "Warm & Dry (26°C–33°C)", "soil": "Black clayey loams and red soils.", "color": "amber"},
-    {"name": "Bajra (Pearl Millet)", "keywords": "bajra pearl millet", "category": "cereal", "season": "KHARIF • MILLET", "emoji": "🌾", "climate": "Hot & Dry (25°C–35°C)", "soil": "Sandy loams and shallow black soils.", "color": "amber"},
-    {"name": "Ragi (Finger Millet)", "keywords": "ragi finger millet nachni", "category": "cereal", "season": "KHARIF • MILLET", "emoji": "🌾", "climate": "Moderate (20°C–30°C)", "soil": "Red, black, sandy, and loamy soils.", "color": "emerald"},
-    {"name": "Barley (Jau)", "keywords": "barley jau", "category": "cereal", "season": "RABI • CEREAL", "emoji": "🌾", "climate": "Cool & Dry (12°C–18°C)", "soil": "Sandy loam to medium loam soils.", "color": "amber"},
-    {"name": "Gram (Chana)", "keywords": "gram chana chickpea pulses", "category": "pulse", "season": "RABI • PULSE", "emoji": "🌱", "climate": "Cool Climate (20°C–25°C)", "soil": "Light loamy or heavy clay soils.", "color": "amber"},
-    {"name": "Pigeon Pea (Tur / Arhar)", "keywords": "pigeon pea tur arhar toor pulses", "category": "pulse", "season": "KHARIF • PULSE", "emoji": "🫘", "climate": "Warm & Moist (26°C–30°C)", "soil": "Well-drained loamy soils.", "color": "emerald"},
-    {"name": "Moong (Green Gram)", "keywords": "moong mung green gram pulses", "category": "pulse", "season": "KHARIF / ZAID • PULSE", "emoji": "🫘", "climate": "Warm (25°C–35°C)", "soil": "Well-drained sandy loams.", "color": "emerald"},
-    {"name": "Urad (Black Gram)", "keywords": "urad black gram pulses", "category": "pulse", "season": "KHARIF • PULSE", "emoji": "🫘", "climate": "Hot & Humid (25°C–35°C)", "soil": "Heavy clay or loamy soils.", "color": "emerald"},
-    {"name": "Masoor (Red Lentil)", "keywords": "masoor lentil dal pulses", "category": "pulse", "season": "RABI • PULSE", "emoji": "🫘", "climate": "Cool Winter (18°C–25°C)", "soil": "Alluvial and well-drained loams.", "color": "amber"},
-    {"name": "Groundnut (Mungfali)", "keywords": "groundnut peanut mungfali oilseed", "category": "oilseed", "season": "KHARIF • OILSEED", "emoji": "🥜", "climate": "Warm Climate (20°C–30°C)", "soil": "Sandy loams and well-drained soils.", "color": "amber"},
-    {"name": "Soybean", "keywords": "soybean soya oilseed", "category": "oilseed", "season": "KHARIF • OILSEED", "emoji": "🌿", "climate": "Warm & Humid (20°C–30°C)", "soil": "Fertile alluvial or clay-loam soils.", "color": "emerald"},
-    {"name": "Mustard (Sarson)", "keywords": "mustard sarson rai oilseed", "category": "oilseed", "season": "RABI • OILSEED", "emoji": "🌼", "climate": "Cool & Dry (15°C–25°C)", "soil": "Light to heavy loamy soils.", "color": "amber"},
-    {"name": "Sunflower (Surajmukhi)", "keywords": "sunflower surajmukhi oilseed", "category": "oilseed", "season": "ALL SEASON • OILSEED", "emoji": "🌻", "climate": "Moderate (20°C–25°C)", "soil": "Deep loamy and black cotton soils.", "color": "amber"},
-    {"name": "Sesame (Til)", "keywords": "sesame til gingelly oilseed", "category": "oilseed", "season": "KHARIF • OILSEED", "emoji": "🌱", "climate": "Warm (25°C–30°C)", "soil": "Well-drained light sandy loams.", "color": "emerald"},
-    {"name": "Castor (Arandi)", "keywords": "castor arandi oilseed", "category": "oilseed", "season": "KHARIF • OILSEED", "emoji": "🌿", "climate": "Warm & Dry (20°C–30°C)", "soil": "Deep sandy loam and red soils.", "color": "emerald"},
-    {"name": "Arecanut (Supari / Betelnut)", "keywords": "arecanut betelnut supari adike commercial plantation", "category": "commercial", "season": "PERENNIAL • PLANTATION", "emoji": "🌴", "climate": "Warm & Humid (14°C–36°C)", "soil": "Well-drained gravelly laterite and red clay loam soils.", "color": "purple"},
-    {"name": "Cotton (Kapas)", "keywords": "cotton kapas commercial", "category": "commercial", "season": "KHARIF • COMMERCIAL", "emoji": "☁️", "climate": "High Temp (21°C–30°C)", "soil": "Black cotton soil (Regur) of Deccan.", "color": "purple"},
-    {"name": "Sugarcane (Ganna)", "keywords": "sugarcane ganna commercial", "category": "commercial", "season": "ANNUAL • COMMERCIAL", "emoji": "🎋", "climate": "Hot & Humid (20°C–35°C)", "soil": "Deep rich loamy soils with high moisture.", "color": "purple"},
-    {"name": "Jute (Pat)", "keywords": "jute pat golden fibre commercial", "category": "commercial", "season": "KHARIF • COMMERCIAL", "emoji": "🌾", "climate": "Hot & Wet (24°C–37°C)", "soil": "New alluvial soil of river deltas.", "color": "purple"},
-    {"name": "Natural Rubber", "keywords": "rubber plantation commercial", "category": "commercial", "season": "PERENNIAL • COMMERCIAL", "emoji": "🌳", "climate": "Equatorial Humid (25°C–35°C)", "soil": "Deep well-drained laterite soils.", "color": "purple"},
-    {"name": "Tea (Chai)", "keywords": "tea chai plantation spice", "category": "spice", "season": "PERENNIAL • PLANTATION", "emoji": "🍵", "climate": "Cool & Humid (15°C–30°C)", "soil": "Deep acidic hill-slope loams.", "color": "rose"},
-    {"name": "Coffee", "keywords": "coffee arabica robusta plantation", "category": "spice", "season": "PERENNIAL • PLANTATION", "emoji": "☕", "climate": "Cool Tropical (15°C–28°C)", "soil": "Rich, well-drained forest loams.", "color": "rose"},
-    {"name": "Turmeric (Haldi)", "keywords": "turmeric haldi spice", "category": "spice", "season": "KHARIF • SPICE", "emoji": "🫚", "climate": "Warm & Humid (20°C–30°C)", "soil": "Friable, well-drained loamy soils.", "color": "rose"},
-    {"name": "Ginger (Adrak)", "keywords": "ginger adrak spice", "category": "spice", "season": "KHARIF • SPICE", "emoji": "🫚", "climate": "Warm & Humid (20°C–30°C)", "soil": "Sandy or clay loam rich in humus.", "color": "rose"},
-    {"name": "Black Pepper (Kali Mirch)", "keywords": "black pepper kali mirch spice", "category": "spice", "season": "PERENNIAL • SPICE", "emoji": "🫑", "climate": "Hot & Humid (20°C–30°C)", "soil": "Red laterite and forest loams.", "color": "rose"},
-    {"name": "Cardamom (Elaichi)", "keywords": "cardamom elaichi spice", "category": "spice", "season": "PERENNIAL • SPICE", "emoji": "🌿", "climate": "Cool & Wet (10°C–35°C)", "soil": "Acidic, humus-rich forest loams.", "color": "rose"},
-    {"name": "Red Chilli (Mirchi)", "keywords": "chilli mirchi pepper spice", "category": "spice", "season": "KHARIF / RABI • SPICE", "emoji": "🌶️", "climate": "Warm & Humid (20°C–30°C)", "soil": "Well-drained black or loamy soils.", "color": "rose"},
-    {"name": "Cumin (Jeera)", "keywords": "cumin jeera spice", "category": "spice", "season": "RABI • SPICE", "emoji": "🌱", "climate": "Cool & Dry (15°C–25°C)", "soil": "Well-drained sandy loam soils.", "color": "rose"},
-    {"name": "Potato (Aloo)", "keywords": "potato aloo vegetable horticulture", "category": "horticulture", "season": "RABI • HORTICULTURE", "emoji": "🥔", "climate": "Cool Weather (15°C–20°C)", "soil": "Loose, friable sandy loams rich in humus.", "color": "blue"},
-    {"name": "Tomato (Tamatar)", "keywords": "tomato tamatar vegetable horticulture", "category": "horticulture", "season": "ALL SEASON • HORTICULTURE", "emoji": "🍅", "climate": "Moderate (18°C–25°C)", "soil": "Well-drained sandy loam with organic matter.", "color": "blue"},
-    {"name": "Onion (Pyaaz)", "keywords": "onion pyaaz kanda vegetable horticulture", "category": "horticulture", "season": "KHARIF / RABI • HORTICULTURE", "emoji": "🧅", "climate": "Mild Climate (13°C–25°C)", "soil": "Deep friable alluvial and loamy soils.", "color": "blue"},
-    {"name": "Brinjal (Baingan)", "keywords": "brinjal eggplant baingan vegetable horticulture", "category": "horticulture", "season": "ALL SEASON • HORTICULTURE", "emoji": "🍆", "climate": "Warm (20°C–30°C)", "soil": "Fertile silt loam or clay loam.", "color": "blue"},
-    {"name": "Cauliflower (Gobhi)", "keywords": "cauliflower gobhi vegetable horticulture", "category": "horticulture", "season": "RABI • HORTICULTURE", "emoji": "🥦", "climate": "Cool (15°C–20°C)", "soil": "Deep loamy soil rich in organic matter.", "color": "blue"},
-    {"name": "Banana (Kela)", "keywords": "banana kela fruit horticulture", "category": "horticulture", "season": "PERENNIAL • HORTICULTURE", "emoji": "🍌", "climate": "Tropical Warm (20°C–35°C)", "soil": "Rich, deep, well-drained fertile soils.", "color": "blue"},
-    {"name": "Mango (Aam)", "keywords": "mango aam fruit horticulture", "category": "horticulture", "season": "SUMMER • HORTICULTURE", "emoji": "🥭", "climate": "Tropical Warm (24°C–30°C)", "soil": "Deep, well-drained alluvial or laterite soils.", "color": "blue"},
-    {"name": "Apple (Seb)", "keywords": "apple seb fruit horticulture", "category": "horticulture", "season": "TEMPERATE • HORTICULTURE", "emoji": "🍎", "climate": "Cold Winters (0°C–24°C)", "soil": "Well-drained loamy hill soils.", "color": "blue"},
-    {"name": "Grapes (Angoor)", "keywords": "grapes angoor fruit horticulture", "category": "horticulture", "season": "PERENNIAL • HORTICULTURE", "emoji": "🍇", "climate": "Dry & Warm (15°C–35°C)", "soil": "Well-drained sandy loam to black soils.", "color": "blue"},
-    {"name": "Coconut (Nariyal)", "keywords": "coconut nariyal plantation horticulture", "category": "horticulture", "season": "PERENNIAL • HORTICULTURE", "emoji": "🥥", "climate": "Coastal Humid (25°C–32°C)", "soil": "Coastal sandy, alluvial, and red loamy soils.", "color": "blue"}
+fallback_scans: List[dict] = [
+    {
+        "id": "seed-1",
+        "crop_name": "Tomato",
+        "disease_name": "Early Blight",
+        "is_healthy": False,
+        "confidence": 96.4,
+        "pesticide": "Mancozeb 75% WP or Chlorothalonil",
+        "dosage": "2.0 g per liter of water (foliar spray every 7–10 days)",
+        "organic_remedy": "Neem oil (3 ml/L) + Trichoderma viride bio-fungicide",
+        "symptoms": "Dark brown concentric rings on older lower leaves with yellow halos.",
+        "preventive_measures": [
+            "Remove infected lower leaves immediately",
+            "Avoid overhead sprinkler irrigation",
+            "Practice 2-year crop rotation with non-solanaceous crops",
+        ],
+        "timestamp": "2026-12-01T08:30:00Z",
+    }
 ]
 
-DEFAULT_EQUIPMENT = [
-    {"name": "Mahindra 575 DI Tractor (45 HP)", "type": "Tractor", "location": "Mandya, Karnataka", "rate": 650, "unit": "Hour", "operator_included": True, "owner": "Ramesh Gowda", "phone": "+91 98450 11223"},
-    {"name": "Shaktiman 6-Feet Rotavator", "type": "Rotavator", "location": "Nashik, Maharashtra", "rate": 900, "unit": "Acre", "operator_included": True, "owner": "Suresh Patil", "phone": "+91 98220 44556"},
-    {"name": "John Deere Combine Harvester", "type": "Harvester", "location": "Karnal, Haryana", "rate": 1800, "unit": "Acre", "operator_included": True, "owner": "Harpreet Singh", "phone": "+91 98120 77889"},
-    {"name": "5 HP Solar Water Pump (Portable)", "type": "Solar Pump", "location": "Shivamogga, Karnataka", "rate": 300, "unit": "Day", "operator_included": False, "owner": "Mahesh Naik", "phone": "+91 94480 33445"}
+SEED_MARKET_PRICES = [
+    {"crop": "Tomato", "variety": "Hybrid", "mandi": "Kolar APMC, Karnataka", "min_price": 1800, "max_price": 2400, "modal_price": 2150, "unit": "Quintal", "trend": "up"},
+    {"crop": "Potato", "variety": "Jyoti", "mandi": "Hassan APMC, Karnataka", "min_price": 1500, "max_price": 1950, "modal_price": 1750, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Onion", "variety": "Nasik Red", "mandi": "Lasalgaon, Maharashtra", "min_price": 2100, "max_price": 2850, "modal_price": 2500, "unit": "Quintal", "trend": "up"},
+    {"crop": "Paddy (Rice)", "variety": "Sona Masoori", "mandi": "Raichur APMC, Karnataka", "min_price": 2650, "max_price": 3100, "modal_price": 2900, "unit": "Quintal", "trend": "up"},
+    {"crop": "Wheat", "variety": "Sharbati", "mandi": "Indore Mandi, MP", "min_price": 2400, "max_price": 2750, "modal_price": 2580, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Maize", "variety": "Yellow Hybrid", "mandi": "Davangere APMC, Karnataka", "min_price": 1950, "max_price": 2250, "modal_price": 2120, "unit": "Quintal", "trend": "down"},
+    {"crop": "Cotton", "variety": "Long Staple", "mandi": "Rajkot APMC, Gujarat", "min_price": 6800, "max_price": 7450, "modal_price": 7150, "unit": "Quintal", "trend": "up"},
+    {"crop": "Green Chilli", "variety": "G4", "mandi": "Guntur Mandi, Andhra Pradesh", "min_price": 3200, "max_price": 4100, "modal_price": 3650, "unit": "Quintal", "trend": "up"},
 ]
 
-DEFAULT_BUYER_LEADS = [
-    {"buyer": "FreshBasket Retail Chain", "buyer_type": "Retail Chain", "crop": "Organic Tomatoes", "quantity": "5 Tonnes", "price_offer": "₹2,800 / Quintal", "location": "Bengaluru, Karnataka", "contact": "+91 99001 55667"},
-    {"buyer": "Malnad Spice Exports", "buyer_type": "Food Processor", "crop": "Arecanut (Red / Chali)", "quantity": "3 Tonnes", "price_offer": "₹43,500 / Quintal", "location": "Shivamogga, Karnataka", "contact": "+91 94481 99887"},
-    {"buyer": "Deccan Agro Foods", "buyer_type": "Wholesaler", "crop": "Red Onion (Grade A)", "quantity": "12 Tonnes", "price_offer": "₹3,400 / Quintal", "location": "Pune, Maharashtra", "contact": "+91 98230 22334"},
-    {"buyer": "GreenLeaf Organic Kitchens", "buyer_type": "Restaurant Chain", "crop": "Basmati Paddy", "quantity": "2 Tonnes", "price_offer": "₹4,200 / Quintal", "location": "Hyderabad, Telangana", "contact": "+91 98490 66778"}
+SEED_EQUIPMENT = [
+    {"id": "eq-1", "name": "Mahindra 575 DI Tractor (45 HP)", "category": "Tractor", "rate": "₹850 / hour", "location": "Mandya, Karnataka", "owner": "Ramesh Gowda", "contact": "+91 98450 11223", "available": True},
+    {"id": "eq-2", "name": "Agri-Drone Sprayer (16L Tank)", "category": "Sprayer", "rate": "₹500 / acre", "location": "Tumakuru, Karnataka", "owner": "KisanTech Rentals", "contact": "+91 99001 44556", "available": True},
+    {"id": "eq-3", "name": "6-Feet Heavy Duty Rotavator", "category": "Tillage", "rate": "₹600 / hour", "location": "Belagavi, Karnataka", "owner": "Suresh Patil", "contact": "+91 94480 77889", "available": True},
 ]
 
-# Auto-seed collections if empty
-if crops_collection is not None and crops_collection.count_documents({}) == 0:
-    crops_collection.insert_many(DEFAULT_CROPS)
-    print(f"🌱 Seeded {len(DEFAULT_CROPS)} Indian crops.")
+SEED_BUYER_LEADS = [
+    {"id": "lead-1", "buyer_name": "FreshBasket Retail Pvt Ltd", "crop": "Tomato (Grade A)", "quantity": "5 Tons", "offered_price": "₹2,350 / Quintal", "location": "Bengaluru, Karnataka", "contact": "+91 80 4123 9900"},
+    {"id": "lead-2", "buyer_name": "Deccan Agro Exports", "crop": "Sona Masoori Rice", "quantity": "20 Tons", "offered_price": "₹3,050 / Quintal", "location": "Hyderabad, Telangana", "contact": "+91 40 2345 6789"},
+    {"id": "lead-3", "buyer_name": "SpiceRoute Processing", "crop": "G4 Green Chilli", "quantity": "3 Tons", "offered_price": "₹3,800 / Quintal", "location": "Guntur, Andhra Pradesh", "contact": "+91 863 221 4433"},
+]
 
-if equipment_collection is not None and equipment_collection.count_documents({}) == 0:
-    equipment_collection.insert_many(DEFAULT_EQUIPMENT)
+if MONGO_URI:
+    try:
+        mongo_client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
+        mongo_client.admin.command("ping")
+        db = mongo_client["agritech_db"]
+        print("✅ Connected to MongoDB Atlas successfully.")
+        if db["market_prices"].count_documents({}) == 0:
+            db["market_prices"].insert_many([dict(item) for item in SEED_MARKET_PRICES])
+        if db["equipment"].count_documents({}) == 0:
+            db["equipment"].insert_many([dict(item) for item in SEED_EQUIPMENT])
+        if db["buyer_leads"].count_documents({}) == 0:
+            db["buyer_leads"].insert_many([dict(item) for item in SEED_BUYER_LEADS])
+    except Exception as exc:
+        print(f"⚠️ MongoDB connection warning (using in-memory fallback): {exc}")
+        db = None
 
-if buyer_leads_collection is not None and buyer_leads_collection.count_documents({}) == 0:
-    buyer_leads_collection.insert_many(DEFAULT_BUYER_LEADS)
 
-# --- PYDANTIC SCHEMAS ---
-class EquipmentListing(BaseModel):
+def serialize_docs(cursor) -> List[dict]:
+    items = []
+    for doc in cursor:
+        doc["id"] = str(doc.pop("_id", doc.get("id", "")))
+        items.append(doc)
+    return items
+
+
+# --- Pydantic Schemas ---
+class EquipmentCreate(BaseModel):
     name: str
-    type: str
+    category: str
+    rate: str
     location: str
-    rate: float
-    unit: str
-    operator_included: bool = True
     owner: str
-    phone: str
+    contact: str
 
-class SoilCardEntry(BaseModel):
-    field_name: str
-    ph: float
-    nitrogen: float
-    phosphorus: float
-    potassium: float
-    organic_carbon: float
-    lat: Optional[float] = None
-    lng: Optional[float] = None
 
-class BuyerLead(BaseModel):
-    buyer: str
-    buyer_type: str
+class BuyerLeadCreate(BaseModel):
+    buyer_name: str
     crop: str
     quantity: str
-    price_offer: str
+    offered_price: str
     location: str
     contact: str
 
-# ==========================================
-# ENDPOINTS
-# ==========================================
 
-@app.get("/")
-def root():
-    return {"status": "AgriTech API Running"}
+# --- Health Check (Supports both GET and Render's HEAD probe) ---
+@app.api_route("/", methods=["GET", "HEAD"])
+def health_check():
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    return {
+        "status": "AgriTech API Running",
+        "database": "connected" if db is not None else "in-memory",
+        "gemini_configured": bool(api_key),
+        "api_mode": "vertexai" if api_key.startswith("AQ.") else "ai-studio",
+    }
 
+
+# --- Crop Leaf Disease Detection ---
 @app.post("/analyze-leaf")
 async def analyze_leaf(file: UploadFile = File(...)):
-    if not file.content_type or not file.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="File must be an image.")
-
-    image_bytes = await file.read()
-
-    if not GEMINI_API_KEY:
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
         raise HTTPException(
             status_code=500,
-            detail="GEMINI_API_KEY is not configured on the server."
+            detail="GEMINI_API_KEY is missing in Render Environment Variables.",
         )
+
+    image_bytes = await file.read()
+    if not image_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded image file is empty.")
+
+    mime_type = file.content_type or "image/jpeg"
+    if not mime_type.startswith("image/"):
+        mime_type = "image/jpeg"
+
+    prompt = """
+    You are an expert agricultural plant pathologist for Indian farmers.
+    Analyze this crop leaf photo and return ONLY a valid JSON object with these exact keys:
+    {
+      "crop_name": "Identified crop name (e.g. Tomato, Rice, Potato, Cotton, or Unknown Crop)",
+      "disease_name": "Specific disease name, or 'Healthy Leaf' if no disease is visible",
+      "is_healthy": true or false,
+      "confidence": numeric confidence percentage between 70 and 99.9,
+      "symptoms": "Clear 1-2 sentence description of visible leaf symptoms",
+      "pesticide": "Recommended chemical fungicide/pesticide active ingredient (or 'None required' if healthy)",
+      "dosage": "Exact mixing dosage per liter of water and spray interval",
+      "organic_remedy": "Practical organic or bio-control treatment",
+      "preventive_measures": ["Tip 1", "Tip 2", "Tip 3"]
+    }
+    """
+
+    # Automatically route AQ. keys to Vertex AI and AIza... keys to Google AI Studio
+    use_vertex = api_key.startswith("AQ.")
+    client = genai.Client(api_key=api_key, vertexai=use_vertex)
 
     try:
-        ai_client = genai.Client(api_key=GEMINI_API_KEY)
-        prompt = (
-            "You are an expert Indian plant pathologist. Analyze this leaf image carefully. "
-            "If the image is NOT a plant or leaf, set diagnosis to 'Not a Plant Leaf', confidence to '0%', "
-            "pesticide to 'None', dosage to 'N/A', solution to 'Please upload a clear photo of a plant leaf.', "
-            "and prevention to 'N/A'. "
-            "Otherwise, identify the exact crop and disease (or 'Healthy Leaf' if no disease is visible). "
-            "Return ONLY a JSON object with these exact 6 keys: "
-            "'diagnosis' (e.g., 'Tomato - Early Blight' or 'Healthy Leaf'), "
-            "'confidence' (e.g., '92%'), "
-            "'pesticide' (specific fungicide/pesticide commonly sold in India, or 'None required'), "
-            "'dosage' (exact mix ratio per liter of water or per 15L tank, or 'N/A'), "
-            "'solution' (practical step-by-step organic and chemical treatment in 2 short sentences), "
-            "'prevention' (1 short sentence to prevent recurrence)."
-        )
-
-        image_part = types.Part.from_bytes(
-            data=image_bytes,
-            mime_type=file.content_type
-        )
-
-        response = ai_client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=[prompt, image_part],
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=[
+                types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
+                prompt,
+            ],
             config=types.GenerateContentConfig(
-                response_mime_type="application/json"
-            )
+                response_mime_type="application/json",
+                temperature=0.2,
+            ),
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Gemini Vision analysis failed: {exc}",
         )
 
-        data = json.loads(response.text)
-        diagnosis = data.get("diagnosis", "Unknown Condition")
-        confidence = data.get("confidence", "85%")
-        pesticide = data.get("pesticide", "Consult local Krishi Kendra")
-        dosage = data.get("dosage", "As per label instructions")
-        solution = data.get("solution", "Remove affected leaves and apply recommended treatment.")
-        prevention = data.get("prevention", "Ensure proper spacing and avoid waterlogging.")
+    if not response or not response.text:
+        raise HTTPException(
+            status_code=500,
+            detail="Gemini Vision analysis returned an empty response.",
+        )
 
-        search_query = urllib.parse.quote(f"{diagnosis} pesticide treatment India agriculture")
-        google_url = f"https://www.google.com/search?q={search_query}"
-
-        if scans_collection is not None:
-            scans_collection.insert_one({
-                "filename": file.filename,
-                "diagnosis": diagnosis,
-                "confidence": confidence,
-                "pesticide": pesticide,
-                "timestamp": datetime.now(timezone.utc).isoformat()
-            })
-
-        return {
-            "diagnosis": diagnosis,
-            "confidence": confidence,
-            "pesticide": pesticide,
-            "dosage": dosage,
-            "solution": solution,
-            "prevention": prevention,
-            "google_url": google_url,
-            "source": "Gemini Vision AI"
-        }
-
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Gemini Vision analysis failed: {str(e)}")
-
-@app.get("/scan-history")
-def get_scan_history(limit: int = 20):
-    if scans_collection is None:
-        return {"count": 0, "data": []}
-    scans = list(scans_collection.find({}, {"_id": 0}).sort("timestamp", -1).limit(limit))
-    return {"count": len(scans), "data": scans}
-
-@app.get("/crops")
-def get_crops(category: Optional[str] = None, search: Optional[str] = None):
-    if crops_collection is None:
-        return {"count": len(DEFAULT_CROPS), "data": DEFAULT_CROPS}
-
-    query = {}
-    if category and category != "all":
-        query["category"] = category
-    if search:
-        query["$or"] = [
-            {"name": {"$regex": search, "$options": "i"}},
-            {"keywords": {"$regex": search, "$options": "i"}}
-        ]
-
-    crops = list(crops_collection.find(query, {"_id": 0}))
-    return {"count": len(crops), "data": crops}
-
-@app.get("/market-prices")
-def get_live_market_prices(limit: int = 500, state: Optional[str] = None):
-    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-
-    if market_collection is not None and not state:
-        cached = market_collection.find_one({"date": today_str}, {"_id": 0})
-        if cached and cached.get("records"):
-            return {"status": "cached", "count": len(cached["records"]), "data": cached["records"]}
-
-    url = f"https://api.data.gov.in/resource/{MANDI_RESOURCE_ID}"
-    params = {"api-key": DATA_GOV_API_KEY, "format": "json", "limit": limit}
-    if state:
-        params["filters[state]"] = state
+    raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", response.text.strip())
 
     try:
-        response = requests.get(url, params=params, timeout=10)
-        response.raise_for_status()
-        records = response.json().get("records", [])
+        parsed = json.loads(raw_text)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to parse AI response as JSON: {exc}",
+        )
 
-        # Prioritize Arecanut records
-        areca_params = {
-            "api-key": DATA_GOV_API_KEY,
-            "format": "json",
-            "limit": 20,
-            "filters[commodity]": "Arecanut(Betelnut/Supari)"
-        }
+    result = {
+        "crop_name": parsed.get("crop_name", "Crop Leaf"),
+        "disease_name": parsed.get("disease_name", "Analysis Complete"),
+        "is_healthy": bool(parsed.get("is_healthy", False)),
+        "confidence": float(parsed.get("confidence", 92.0)),
+        "symptoms": parsed.get("symptoms", "Visible leaf pattern analyzed."),
+        "pesticide": parsed.get("pesticide", "Consult local Krishi Vigyan Kendra"),
+        "dosage": parsed.get("dosage", "Follow label instructions"),
+        "organic_remedy": parsed.get("organic_remedy", "Neem oil foliar spray (3 ml/L)"),
+        "preventive_measures": parsed.get(
+            "preventive_measures",
+            ["Maintain field sanitation", "Ensure proper drainage"],
+        ),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+
+    if db is not None:
         try:
-            areca_res = requests.get(url, params=areca_params, timeout=6)
-            if areca_res.ok:
-                records = areca_res.json().get("records", []) + records
+            inserted = db["leaf_scans"].insert_one(dict(result))
+            result["id"] = str(inserted.inserted_id)
+        except Exception:
+            result["id"] = f"mem-{len(fallback_scans) + 1}"
+            fallback_scans.insert(0, result)
+    else:
+        result["id"] = f"mem-{len(fallback_scans) + 1}"
+        fallback_scans.insert(0, result)
+
+    return result
+
+
+# --- Scan History ---
+@app.get("/scan-history")
+def get_scan_history(limit: int = Query(5, ge=1, le=50)):
+    if db is not None:
+        try:
+            docs = serialize_docs(
+                db["leaf_scans"].find().sort("timestamp", -1).limit(limit)
+            )
+            if docs:
+                return docs
+        except Exception:
+            pass
+    return fallback_scans[:limit]
+
+
+# --- APMC Mandi Market Prices ---
+@app.get("/market-prices")
+def get_market_prices(
+    limit: int = Query(100, ge=1, le=500),
+    crop: Optional[str] = None,
+):
+    items = SEED_MARKET_PRICES
+    if db is not None:
+        try:
+            query = {"crop": {"$regex": crop, "$options": "i"}} if crop else {}
+            docs = serialize_docs(db["market_prices"].find(query).limit(limit))
+            if docs:
+                return docs
         except Exception:
             pass
 
-        formatted_prices = [
-            {
-                "commodity": item.get("commodity", "N/A"),
-                "variety": item.get("variety", ""),
-                "market": f"{item.get('market', '')}, {item.get('state', '')}",
-                "min_price": item.get("min_price", "--"),
-                "max_price": item.get("max_price", "--"),
-                "modal_price": item.get("modal_price", "--"),
-                "arrival_date": item.get("arrival_date", today_str)
-            }
-            for item in records
-        ]
+    if crop:
+        items = [i for i in items if crop.lower() in i["crop"].lower()]
+    return items[:limit]
 
-        if market_collection is not None and formatted_prices and not state:
-            market_collection.update_one(
-                {"date": today_str},
-                {"$set": {"date": today_str, "records": formatted_prices}},
-                upsert=True
+
+# --- Weather & Spray Advisory ---
+@app.get("/weather")
+async def get_weather(
+    city: str = Query("Bengaluru"),
+    lat: Optional[float] = None,
+    lon: Optional[float] = None,
+):
+    resolved_city = city
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            if lat is None or lon is None:
+                geo_resp = await client.get(
+                    "https://geocoding-api.open-meteo.com/v1/search",
+                    params={"name": city, "count": 1, "language": "en", "format": "json"},
+                )
+                geo_data = geo_resp.json()
+                results = geo_data.get("results") or []
+                if not results:
+                    raise HTTPException(status_code=404, detail=f"City '{city}' not found.")
+                lat = results[0]["latitude"]
+                lon = results[0]["longitude"]
+                resolved_city = f"{results[0]['name']}, {results[0].get('admin1', results[0].get('country', ''))}".strip(", ")
+
+            weather_resp = await client.get(
+                "https://api.open-meteo.com/v1/forecast",
+                params={
+                    "latitude": lat,
+                    "longitude": lon,
+                    "current": "temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,weather_code",
+                    "daily": "temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+                    "timezone": "auto",
+                },
             )
+            w_data = weather_resp.json()
+            current = w_data.get("current", {})
+            daily = w_data.get("daily", {})
 
-        return {"status": "live", "count": len(formatted_prices), "data": formatted_prices}
+            temp = current.get("temperature_2m", 28.0)
+            humidity = current.get("relative_humidity_2m", 60)
+            wind = current.get("wind_speed_10m", 10.0)
+            rain_prob = (daily.get("precipitation_probability_max") or [15])[0]
 
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch live prices: {str(e)}")
+            if rain_prob >= 50 or current.get("precipitation", 0) > 0:
+                advisory = "Hold pesticide/fertilizer spraying: high rain probability (>50%) will wash away foliar sprays."
+            elif wind > 18:
+                advisory = "Caution: High wind speed (>18 km/h) causes spray drift. Wait for calm early morning or evening hours."
+            elif temp > 34:
+                advisory = "High heat alert: Spray fungicides or nutrients before 9:30 AM or after 4:30 PM to prevent leaf scorch."
+            else:
+                advisory = "Ideal spraying window: Low wind and moderate temperature ensure maximum foliar absorption."
 
+            return {
+                "city": resolved_city,
+                "latitude": lat,
+                "longitude": lon,
+                "temperature_c": temp,
+                "humidity_percent": humidity,
+                "wind_kmh": wind,
+                "rain_probability": rain_prob,
+                "temp_max": (daily.get("temperature_2m_max") or [temp + 2])[0],
+                "temp_min": (daily.get("temperature_2m_min") or [temp - 5])[0],
+                "spray_advisory": advisory,
+            }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Weather fetch failed: {exc}")
+
+
+# --- Equipment & Machinery Rentals ---
 @app.get("/equipment")
 def get_equipment():
-    if equipment_collection is None:
-        return {"data": DEFAULT_EQUIPMENT}
-    items = list(equipment_collection.find({}, {"_id": 0}))
-    return {"data": items}
+    if db is not None:
+        try:
+            docs = serialize_docs(db["equipment"].find())
+            if docs:
+                return docs
+        except Exception:
+            pass
+    return SEED_EQUIPMENT
+
 
 @app.post("/equipment")
-def add_equipment(item: EquipmentListing):
-    doc = item.model_dump()
-    doc["created_at"] = datetime.now(timezone.utc).isoformat()
-    if equipment_collection is not None:
-        equipment_collection.insert_one(doc)
-    doc.pop("_id", None)
-    return {"status": "created", "data": doc}
+def add_equipment(item: EquipmentCreate):
+    record = item.model_dump()
+    record["available"] = True
+    if db is not None:
+        try:
+            res = db["equipment"].insert_one(dict(record))
+            record["id"] = str(res.inserted_id)
+            return record
+        except Exception:
+            pass
+    record["id"] = f"eq-{len(SEED_EQUIPMENT) + 1}"
+    SEED_EQUIPMENT.insert(0, record)
+    return record
 
-@app.get("/soil-cards")
-def get_soil_cards(limit: int = 10):
-    if soil_collection is None:
-        return {"data": []}
-    cards = list(soil_collection.find({}, {"_id": 0}).sort("timestamp", -1).limit(limit))
-    return {"data": cards}
 
-@app.post("/soil-cards")
-def save_soil_card(card: SoilCardEntry):
-    doc = card.model_dump()
-    doc["timestamp"] = datetime.now(timezone.utc).isoformat()
-    if soil_collection is not None:
-        soil_collection.insert_one(doc)
-    doc.pop("_id", None)
-    return {"status": "saved", "data": doc}
-
+# --- B2B Direct Buyer Leads ---
 @app.get("/buyer-leads")
 def get_buyer_leads():
-    if buyer_leads_collection is None:
-        return {"data": DEFAULT_BUYER_LEADS}
-    leads = list(buyer_leads_collection.find({}, {"_id": 0}))
-    return {"data": leads}
+    if db is not None:
+        try:
+            docs = serialize_docs(db["buyer_leads"].find())
+            if docs:
+                return docs
+        except Exception:
+            pass
+    return SEED_BUYER_LEADS
+
 
 @app.post("/buyer-leads")
-def add_buyer_lead(lead: BuyerLead):
-    doc = lead.model_dump()
-    doc["created_at"] = datetime.now(timezone.utc).isoformat()
-    if buyer_leads_collection is not None:
-        buyer_leads_collection.insert_one(doc)
-    doc.pop("_id", None)
-    return {"status": "created", "data": doc}
+def add_buyer_lead(lead: BuyerLeadCreate):
+    record = lead.model_dump()
+    if db is not None:
+        try:
+            res = db["buyer_leads"].insert_one(dict(record))
+            record["id"] = str(res.inserted_id)
+            return record
+        except Exception:
+            pass
+    record["id"] = f"lead-{len(SEED_BUYER_LEADS) + 1}"
+    SEED_BUYER_LEADS.insert(0, record)
+    return record
+
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 8000))
-    uvicorn.run("main:app", host="0.0.0.0", port=port)
+    port = int(os.getenv("PORT", 8000))
+    uvicorn.run("main:app", host="0.0.0.0", port=port, reload=False)
