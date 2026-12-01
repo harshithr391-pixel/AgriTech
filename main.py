@@ -4,12 +4,13 @@ from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime, timezone
 from pymongo import MongoClient
+from google import genai
+from google.genai import types
 import uvicorn
-import numpy as np
-from PIL import Image
 import requests
-import random
-import io
+import urllib.parse
+import json
+import os
 
 app = FastAPI(title="AgriTech API")
 
@@ -23,9 +24,17 @@ app.add_middleware(
 )
 
 # --- CONFIGURATION ---
-MONGO_URI = "mongodb+srv://harshithr391_db_user:qMGsCUzjZ4sn7I63@cluster0.drf4pro.mongodb.net/?retryWrites=true&w=majority"
-DATA_GOV_API_KEY = "579b464db66ec23bdd000001cc291d62f61d40dc53fb4f79cf103d79"
+MONGO_URI = os.environ.get(
+    "MONGO_URI",
+    "mongodb+srv://harshithr391_db_user:qMGsCUzjZ4sn7I63@cluster0.drf4pro.mongodb.net/?retryWrites=true&w=majority"
+)
+DATA_GOV_API_KEY = os.environ.get(
+    "DATA_GOV_API_KEY",
+    "579b464db66ec23bdd000001cc291d62f61d40dc53fb4f79cf103d79"
+)
 MANDI_RESOURCE_ID = "9ef84268-d588-465a-a308-a864a43d0070"
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
 
 # --- DATABASE CONNECTION ---
 db = None
@@ -150,26 +159,6 @@ class BuyerLead(BaseModel):
     location: str
     contact: str
 
-# --- AI MODEL SETUP ---
-CLASS_NAMES = [
-    "Healthy Leaf",
-    "Tomato - Early Blight",
-    "Tomato - Late Blight",
-    "Potato - Early Blight",
-    "Rice - Brown Spot"
-]
-
-def preprocess_image(image_bytes: bytes):
-    try:
-        image = Image.open(io.BytesIO(image_bytes))
-        if image.mode != "RGB":
-            image = image.convert("RGB")
-        image = image.resize((224, 224))
-        img_array = np.array(image) / 255.0
-        return np.expand_dims(img_array, axis=0)
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid image file format.")
-
 # ==========================================
 # ENDPOINTS
 # ==========================================
@@ -180,26 +169,80 @@ def root():
 
 @app.post("/analyze-leaf")
 async def analyze_leaf(file: UploadFile = File(...)):
-    if not file.content_type.startswith("image/"):
+    if not file.content_type or not file.content_type.startswith("image/"):
         raise HTTPException(status_code=400, detail="File must be an image.")
 
     image_bytes = await file.read()
-    _ = preprocess_image(image_bytes)
 
-    idx = random.randint(0, len(CLASS_NAMES) - 1)
-    score = random.uniform(0.85, 0.99)
-    diagnosis = CLASS_NAMES[idx]
-    confidence = f"{score * 100:.1f}%"
+    if not GEMINI_API_KEY:
+        raise HTTPException(
+            status_code=500,
+            detail="GEMINI_API_KEY is not configured on the server."
+        )
 
-    if scans_collection is not None:
-        scans_collection.insert_one({
-            "filename": file.filename,
+    try:
+        ai_client = genai.Client(api_key=GEMINI_API_KEY)
+        prompt = (
+            "You are an expert Indian plant pathologist. Analyze this leaf image carefully. "
+            "If the image is NOT a plant or leaf, set diagnosis to 'Not a Plant Leaf', confidence to '0%', "
+            "pesticide to 'None', dosage to 'N/A', solution to 'Please upload a clear photo of a plant leaf.', "
+            "and prevention to 'N/A'. "
+            "Otherwise, identify the exact crop and disease (or 'Healthy Leaf' if no disease is visible). "
+            "Return ONLY a JSON object with these exact 6 keys: "
+            "'diagnosis' (e.g., 'Tomato - Early Blight' or 'Healthy Leaf'), "
+            "'confidence' (e.g., '92%'), "
+            "'pesticide' (specific fungicide/pesticide commonly sold in India, or 'None required'), "
+            "'dosage' (exact mix ratio per liter of water or per 15L tank, or 'N/A'), "
+            "'solution' (practical step-by-step organic and chemical treatment in 2 short sentences), "
+            "'prevention' (1 short sentence to prevent recurrence)."
+        )
+
+        image_part = types.Part.from_bytes(
+            data=image_bytes,
+            mime_type=file.content_type
+        )
+
+        response = ai_client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=[prompt, image_part],
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json"
+            )
+        )
+
+        data = json.loads(response.text)
+        diagnosis = data.get("diagnosis", "Unknown Condition")
+        confidence = data.get("confidence", "85%")
+        pesticide = data.get("pesticide", "Consult local Krishi Kendra")
+        dosage = data.get("dosage", "As per label instructions")
+        solution = data.get("solution", "Remove affected leaves and apply recommended treatment.")
+        prevention = data.get("prevention", "Ensure proper spacing and avoid waterlogging.")
+
+        search_query = urllib.parse.quote(f"{diagnosis} pesticide treatment India agriculture")
+        google_url = f"https://www.google.com/search?q={search_query}"
+
+        if scans_collection is not None:
+            scans_collection.insert_one({
+                "filename": file.filename,
+                "diagnosis": diagnosis,
+                "confidence": confidence,
+                "pesticide": pesticide,
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            })
+
+        return {
             "diagnosis": diagnosis,
             "confidence": confidence,
-            "timestamp": datetime.now(timezone.utc).isoformat()
-        })
+            "pesticide": pesticide,
+            "dosage": dosage,
+            "solution": solution,
+            "prevention": prevention,
+            "google_url": google_url,
+            "source": "Gemini Vision AI"
+        }
 
-    return {"diagnosis": diagnosis, "confidence": confidence}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Gemini Vision analysis failed: {str(e)}")
 
 @app.get("/scan-history")
 def get_scan_history(limit: int = 20):
@@ -244,6 +287,7 @@ def get_live_market_prices(limit: int = 500, state: Optional[str] = None):
         response.raise_for_status()
         records = response.json().get("records", [])
 
+        # Prioritize Arecanut records
         areca_params = {
             "api-key": DATA_GOV_API_KEY,
             "format": "json",
@@ -291,7 +335,7 @@ def get_equipment():
 
 @app.post("/equipment")
 def add_equipment(item: EquipmentListing):
-    doc = item.dict()
+    doc = item.model_dump()
     doc["created_at"] = datetime.now(timezone.utc).isoformat()
     if equipment_collection is not None:
         equipment_collection.insert_one(doc)
@@ -307,7 +351,7 @@ def get_soil_cards(limit: int = 10):
 
 @app.post("/soil-cards")
 def save_soil_card(card: SoilCardEntry):
-    doc = card.dict()
+    doc = card.model_dump()
     doc["timestamp"] = datetime.now(timezone.utc).isoformat()
     if soil_collection is not None:
         soil_collection.insert_one(doc)
@@ -323,7 +367,7 @@ def get_buyer_leads():
 
 @app.post("/buyer-leads")
 def add_buyer_lead(lead: BuyerLead):
-    doc = lead.dict()
+    doc = lead.model_dump()
     doc["created_at"] = datetime.now(timezone.utc).isoformat()
     if buyer_leads_collection is not None:
         buyer_leads_collection.insert_one(doc)
@@ -331,4 +375,5 @@ def add_buyer_lead(lead: BuyerLead):
     return {"status": "created", "data": doc}
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    port = int(os.environ.get("PORT", 8000))
+    uvicorn.run("main:app", host="0.0.0.0", port=port)
