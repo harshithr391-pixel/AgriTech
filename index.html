@@ -201,36 +201,62 @@
     </section>
 
     <!-- 3. MANDI MARKET PRICES SECTION -->
-    <section id="sec-market" class="hidden space-y-6">
+<section id="sec-market" class="hidden space-y-6">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
-            <h2 class="text-xl font-bold text-slate-900">Live APMC Mandi Crop Prices</h2>
-            <p class="text-xs text-slate-500">Modal wholesale rates across Indian agricultural markets</p>
+            <h2 class="text-xl font-bold text-slate-900">APMC Mandi Crop Prices (All Commodities)</h2>
+            <p class="text-xs text-slate-500">Wholesale rates across Cereals, Pulses, Vegetables, Fruits, Oilseeds, Spices & Cash Crops</p>
           </div>
-          <input id="market-search" type="text" oninput="filterMarketPrices()" placeholder="Search crop (e.g. Tomato, Rice)..."
-            class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-green-600" />
+          <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+            <select id="market-state" onchange="filterMarketPrices()"
+              class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-green-600">
+              <option value="all">All States</option>
+              <option value="Karnataka">Karnataka</option>
+              <option value="Maharashtra">Maharashtra</option>
+              <option value="Andhra Pradesh">Andhra Pradesh</option>
+              <option value="Madhya Pradesh">Madhya Pradesh</option>
+              <option value="Gujarat">Gujarat</option>
+              <option value="Rajasthan">Rajasthan</option>
+              <option value="Tamil Nadu">Tamil Nadu</option>
+            </select>
+            <input id="market-search" type="text" oninput="filterMarketPrices()" placeholder="Search crop or mandi..."
+              class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm w-full sm:w-60 focus:outline-none focus:ring-2 focus:ring-green-600" />
+          </div>
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div id="category-pills" class="flex gap-2 overflow-x-auto pb-3 mb-3 text-xs font-semibold">
+          <button onclick="setMarketCategory('all', this)" class="cat-pill bg-green-700 text-white px-3 py-1.5 rounded-full whitespace-nowrap">All Crops</button>
+          <button onclick="setMarketCategory('Live Agmarknet', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🔴 Live Agmarknet</button>
+          <button onclick="setMarketCategory('Cereals', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🌾 Cereals & Millets</button>
+          <button onclick="setMarketCategory('Pulses', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🫘 Pulses</button>
+          <button onclick="setMarketCategory('Vegetables', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🍅 Vegetables</button>
+          <button onclick="setMarketCategory('Fruits', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🥭 Fruits</button>
+          <button onclick="setMarketCategory('Oilseeds', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🌻 Oilseeds</button>
+          <button onclick="setMarketCategory('Spices', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🌶️ Spices</button>
+          <button onclick="setMarketCategory('Cash Crops', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🌿 Cash Crops</button>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
               <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
-                <th class="py-3 px-3">Crop</th>
+                <th class="py-3 px-3">Crop & Category</th>
                 <th class="py-3 px-3">Variety</th>
                 <th class="py-3 px-3">Mandi / Market</th>
                 <th class="py-3 px-3">Min – Max (₹/Qtl)</th>
                 <th class="py-3 px-3">Modal Price</th>
+                <th class="py-3 px-3">Trend</th>
               </tr>
             </thead>
             <tbody id="market-tbody" class="divide-y divide-slate-100">
-              <tr><td colspan="5" class="py-4 text-center text-slate-400">Loading market prices...</td></tr>
+              <tr><td colspan="6" class="py-4 text-center text-slate-400">Loading market prices...</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
-
     <!-- 4. NPK FERTILIZER CALCULATOR SECTION -->
     <section id="sec-npk" class="hidden space-y-6">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 max-w-2xl mx-auto">
@@ -529,46 +555,81 @@
         document.getElementById("w-advisory").textContent = e.message;
       }
     }
+    let selectedMarketCategory = "all";
+
+    function setMarketCategory(category, btnEl) {
+      selectedMarketCategory = category;
+      document.querySelectorAll(".cat-pill").forEach((b) => {
+        b.classList.remove("bg-green-700", "text-white");
+        b.classList.add("bg-slate-100", "text-slate-700");
+      });
+      if (btnEl) {
+        btnEl.classList.remove("bg-slate-100", "text-slate-700");
+        btnEl.classList.add("bg-green-700", "text-white");
+      }
+      filterMarketPrices();
+    }
 
     async function loadMarketPrices() {
       const tbody = document.getElementById("market-tbody");
       try {
-        const res = await fetch(`${API_BASE}/market-prices?limit=100`);
+        const res = await fetch(`${API_BASE}/market-prices?limit=300`);
         allMarketPrices = await res.json();
         renderMarketPrices(allMarketPrices);
       } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-red-500">Failed to load market prices.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-red-500">Failed to load market prices.</td></tr>`;
       }
     }
 
     function renderMarketPrices(list) {
       const tbody = document.getElementById("market-tbody");
       if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">No matching crops found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-400">No matching crops found.</td></tr>`;
         return;
       }
       tbody.innerHTML = list
-        .map(
-          (m) => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-3 px-3 font-semibold text-slate-900">${m.crop}</td>
-          <td class="py-3 px-3 text-slate-600">${m.variety}</td>
-          <td class="py-3 px-3 text-slate-600">${m.mandi}</td>
-          <td class="py-3 px-3 text-slate-600">₹${m.min_price} – ₹${m.max_price}</td>
-          <td class="py-3 px-3 font-bold text-green-700">₹${m.modal_price} / ${m.unit}</td>
-        </tr>`
-        )
+        .map((m) => {
+          const trendBadge =
+            m.trend === "down"
+              ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">▼ Down</span>`
+              : m.trend === "stable"
+              ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">● Stable</span>`
+              : `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">▲ Up</span>`;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-3">
+                <p class="font-semibold text-slate-900">${m.crop}</p>
+                <span class="text-[11px] text-slate-500">${m.category || "Commodity"}</span>
+              </td>
+              <td class="py-3 px-3 text-slate-600">${m.variety}</td>
+              <td class="py-3 px-3 text-slate-600">${m.mandi}</td>
+              <td class="py-3 px-3 text-slate-600">₹${m.min_price} – ₹${m.max_price}</td>
+              <td class="py-3 px-3 font-bold text-green-700">₹${m.modal_price} / ${m.unit}</td>
+              <td class="py-3 px-3">${trendBadge}</td>
+            </tr>`;
+        })
         .join("");
     }
 
     function filterMarketPrices() {
       const q = document.getElementById("market-search").value.toLowerCase();
+      const state = document.getElementById("market-state").value.toLowerCase();
       renderMarketPrices(
-        allMarketPrices.filter(
-          (m) => m.crop.toLowerCase().includes(q) || m.mandi.toLowerCase().includes(q)
-        )
+        allMarketPrices.filter((m) => {
+          const matchText =
+            m.crop.toLowerCase().includes(q) ||
+            m.mandi.toLowerCase().includes(q) ||
+            (m.variety || "").toLowerCase().includes(q);
+          const matchCat =
+            selectedMarketCategory === "all" ||
+            (m.category || "").toLowerCase() === selectedMarketCategory.toLowerCase();
+          const matchState =
+            state === "all" || m.mandi.toLowerCase().includes(state);
+          return matchText && matchCat && matchState;
+        })
       );
     }
+  
 
     function calculateNPK() {
       const ratesHa = {
