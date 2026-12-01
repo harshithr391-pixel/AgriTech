@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import time
 from datetime import datetime, timezone
 from typing import List, Optional
 
@@ -16,7 +17,7 @@ from pymongo import MongoClient
 
 load_dotenv()
 
-app = FastAPI(title="AgriTech Smart Farming API", version="2.2.0")
+app = FastAPI(title="AgriTech Smart Farming API", version="2.3.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -25,6 +26,13 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+DATA_GOV_API_KEY = os.getenv("DATA_GOV_API_KEY", "").strip()
+AGMARKNET_RESOURCE_URL = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
+
+# Cache live mandi prices for 30 minutes to keep frontend loads fast
+market_cache = {"timestamp": 0.0, "records": []}
 
 # --- Database Setup (MongoDB Atlas with In-Memory Fallback) ---
 MONGO_URI = os.getenv("MONGO_URI") or os.getenv("MONGODB_URI") or ""
@@ -98,6 +106,13 @@ def serialize_docs(cursor) -> List[dict]:
     return items
 
 
+def clean_price(val) -> int:
+    try:
+        return int(float(val))
+    except (TypeError, ValueError):
+        return 0
+
+
 class EquipmentCreate(BaseModel):
     name: str
     category: str
@@ -124,6 +139,8 @@ def health_check():
         "status": "AgriTech API Running",
         "database": "connected" if db is not None else "in-memory",
         "gemini_configured": bool(api_key),
+        "gemini_model": GEMINI_MODEL,
+        "live_mandi_api": bool(DATA_GOV_API_KEY),
         "api_mode": "vertexai" if use_vertex else "ai-studio",
     }
 
@@ -166,7 +183,7 @@ async def analyze_leaf(file: UploadFile = File(...)):
 
     try:
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model=GEMINI_MODEL,
             contents=[
                 types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
                 prompt,
@@ -243,10 +260,54 @@ def get_scan_history(limit: int = Query(5, ge=1, le=50)):
 
 
 @app.get("/market-prices")
-def get_market_prices(
+async def get_market_prices(
     limit: int = Query(100, ge=1, le=500),
     crop: Optional[str] = None,
+    state: Optional[str] = None,
 ):
+    # 1. Fetch live daily mandi rates from data.gov.in if DATA_GOV_API_KEY is configured
+    if DATA_GOV_API_KEY:
+        now = time.time()
+        if not market_cache["records"] or (now - market_cache["timestamp"] > 1800):
+            try:
+                params = {
+                    "api-key": DATA_GOV_API_KEY,
+                    "format": "json",
+                    "limit": 200,
+                }
+                if state:
+                    params["filters[state]"] = state
+                async with httpx.AsyncClient(timeout=12.0) as client:
+                    resp = await client.get(AGMARKNET_RESOURCE_URL, params=params)
+                    data = resp.json()
+                    raw_records = data.get("records") or []
+                    formatted = []
+                    for r in raw_records:
+                        formatted.append({
+                            "crop": r.get("commodity", "Unknown"),
+                            "variety": r.get("variety", "Standard"),
+                            "mandi": f"{r.get('market', '')}, {r.get('state', '')}".strip(", "),
+                            "min_price": clean_price(r.get("min_price")),
+                            "max_price": clean_price(r.get("max_price")),
+                            "modal_price": clean_price(r.get("modal_price")),
+                            "unit": "Quintal",
+                            "arrival_date": r.get("arrival_date", ""),
+                        })
+                    if formatted:
+                        market_cache["records"] = formatted
+                        market_cache["timestamp"] = now
+            except Exception as exc:
+                print(f"Live Agmarknet API warning (using fallback): {exc}")
+
+        if market_cache["records"]:
+            items = market_cache["records"]
+            if crop:
+                items = [i for i in items if crop.lower() in i["crop"].lower()]
+            if state:
+                items = [i for i in items if state.lower() in i["mandi"].lower()]
+            return items[:limit]
+
+    # 2. Fallback to MongoDB or Seed Data
     items = SEED_MARKET_PRICES
     if db is not None:
         try:
