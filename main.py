@@ -17,7 +17,7 @@ from pymongo import MongoClient
 
 load_dotenv()
 
-app = FastAPI(title="AgriTech Smart Farming API", version="2.3.0")
+app = FastAPI(title="AgriTech Smart Farming API", version="2.4.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -28,7 +28,10 @@ app.add_middleware(
 )
 
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
-DATA_GOV_API_KEY = os.getenv("DATA_GOV_API_KEY", "").strip()
+DATA_GOV_API_KEY = os.getenv(
+    "DATA_GOV_API_KEY",
+    "579b464db66ec23bdd000001cc291d62f61d40dc53fb4f79cf103d79",
+).strip()
 AGMARKNET_RESOURCE_URL = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
 
 # Cache live mandi prices for 30 minutes to keep frontend loads fast
@@ -265,7 +268,6 @@ async def get_market_prices(
     crop: Optional[str] = None,
     state: Optional[str] = None,
 ):
-    # 1. Fetch live daily mandi rates from data.gov.in if DATA_GOV_API_KEY is configured
     if DATA_GOV_API_KEY:
         now = time.time()
         if not market_cache["records"] or (now - market_cache["timestamp"] > 1800):
@@ -307,7 +309,6 @@ async def get_market_prices(
                 items = [i for i in items if state.lower() in i["mandi"].lower()]
             return items[:limit]
 
-    # 2. Fallback to MongoDB or Seed Data
     items = SEED_MARKET_PRICES
     if db is not None:
         try:
