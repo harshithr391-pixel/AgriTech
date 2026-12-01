@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 import re
@@ -17,7 +18,7 @@ from pymongo import MongoClient
 
 load_dotenv()
 
-app = FastAPI(title="AgriTech Smart Farming API", version="2.4.0")
+app = FastAPI(title="AgriTech Smart Farming API", version="2.5.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -34,10 +35,8 @@ DATA_GOV_API_KEY = os.getenv(
 ).strip()
 AGMARKNET_RESOURCE_URL = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
 
-# Cache live mandi prices for 30 minutes to keep frontend loads fast
 market_cache = {"timestamp": 0.0, "records": []}
 
-# --- Database Setup (MongoDB Atlas with In-Memory Fallback) ---
 MONGO_URI = os.getenv("MONGO_URI") or os.getenv("MONGODB_URI") or ""
 db = None
 
@@ -112,7 +111,7 @@ SEED_MARKET_PRICES = [
     {"crop": "Cotton", "category": "Cash Crops", "variety": "Long Staple", "mandi": "Rajkot APMC, Gujarat", "min_price": 6800, "max_price": 7450, "modal_price": 7150, "unit": "Quintal", "trend": "up"},
     {"crop": "Arecanut (Supari)", "category": "Cash Crops", "variety": "Rashi Idi", "mandi": "Sirsi APMC, Karnataka", "min_price": 44000, "max_price": 49500, "modal_price": 46800, "unit": "Quintal", "trend": "up"},
     {"crop": "Sugarcane", "category": "Cash Crops", "variety": "CO-86032 (FRP)", "mandi": "Mandya APMC, Karnataka", "min_price": 315, "max_price": 355, "modal_price": 340, "unit": "Quintal", "trend": "stable"},
-   ]
+]
 
 SEED_EQUIPMENT = [
     {"id": "eq-1", "name": "Mahindra 575 DI Tractor (45 HP)", "category": "Tractor", "rate": "₹850 / hour", "location": "Mandya, Karnataka", "owner": "Ramesh Gowda", "contact": "+91 98450 11223", "available": True},
@@ -222,7 +221,7 @@ async def analyze_leaf(file: UploadFile = File(...)):
       "preventive_measures": ["Tip 1", "Tip 2", "Tip 3"]
     }
     """
-import asyncio
+
     use_vertex = os.getenv("GOOGLE_GENAI_USE_VERTEXAI", "false").lower() == "true"
     client = genai.Client(api_key=api_key, vertexai=use_vertex)
 
@@ -261,6 +260,7 @@ import asyncio
             status_code=500,
             detail=f"Gemini Vision analysis failed after retries: {last_exc}",
         )
+
     raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", response.text.strip())
 
     try:
@@ -332,7 +332,7 @@ async def get_market_prices(
                     "format": "json",
                     "limit": 100,
                 }
-                if state:
+                if state and state.lower() != "all":
                     params["filters[state]"] = state
                 async with httpx.AsyncClient(timeout=12.0) as client:
                     resp = await client.get(AGMARKNET_RESOURCE_URL, params=params)
@@ -369,6 +369,7 @@ async def get_market_prices(
         combined = [i for i in combined if state.lower() in i["mandi"].lower()]
 
     return combined[:limit]
+
 
 @app.get("/weather")
 async def get_weather(
