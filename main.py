@@ -121,13 +121,13 @@ class BuyerLeadCreate(BaseModel):
 @app.api_route("/", methods=["GET", "HEAD"])
 def health_check():
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    use_vertex = os.getenv("GOOGLE_GENAI_USE_VERTEXAI", "false").lower() == "true"
     return {
         "status": "AgriTech API Running",
         "database": "connected" if db is not None else "in-memory",
         "gemini_configured": bool(api_key),
-        "api_mode": "vertexai" if api_key.startswith("AQ.") else "ai-studio",
+        "api_mode": "vertexai" if use_vertex else "ai-studio",
     }
-
 
 # --- Crop Leaf Disease Detection ---
 @app.post("/analyze-leaf")
@@ -164,7 +164,7 @@ async def analyze_leaf(file: UploadFile = File(...)):
     """
 
     # Automatically route AQ. keys to Vertex AI and AIza... keys to Google AI Studio
-    use_vertex = api_key.startswith("AQ.")
+    use_vertex = os.getenv("GOOGLE_GENAI_USE_VERTEXAI", "false").lower() == "true"
     client = genai.Client(api_key=api_key, vertexai=use_vertex)
 
     try:
