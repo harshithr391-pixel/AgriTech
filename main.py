@@ -18,7 +18,7 @@ from pymongo import MongoClient
 
 load_dotenv()
 
-app = FastAPI(title="AgriTech Smart Farming API", version="2.5.0")
+app = FastAPI(title="AgriTech Smart Farming API", version="3.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -60,57 +60,121 @@ fallback_scans: List[dict] = [
     }
 ]
 
+# Comprehensive All-India Crop & Variety Catalog across all 8 Agmarknet Commodity Groups
 SEED_MARKET_PRICES = [
-    # --- CEREALS & MILLETS ---
-    {"crop": "Paddy (Rice)", "category": "Cereals", "variety": "Sona Masoori", "mandi": "Raichur APMC, Karnataka", "min_price": 2650, "max_price": 3100, "modal_price": 2900, "unit": "Quintal", "trend": "up"},
-    {"crop": "Paddy (Basmati)", "category": "Cereals", "variety": "1121 Steam", "mandi": "Karnal Mandi, Haryana", "min_price": 3850, "max_price": 4450, "modal_price": 4180, "unit": "Quintal", "trend": "up"},
-    {"crop": "Wheat", "category": "Cereals", "variety": "Sharbati", "mandi": "Indore Mandi, Madhya Pradesh", "min_price": 2480, "max_price": 2820, "modal_price": 2640, "unit": "Quintal", "trend": "up"},
-    {"crop": "Maize", "category": "Cereals", "variety": "Yellow Hybrid", "mandi": "Davangere APMC, Karnataka", "min_price": 2050, "max_price": 2350, "modal_price": 2210, "unit": "Quintal", "trend": "stable"},
-    {"crop": "Jowar (Sorghum)", "category": "Cereals", "variety": "Maldandi", "mandi": "Vijayapura APMC, Karnataka", "min_price": 3100, "max_price": 3650, "modal_price": 3380, "unit": "Quintal", "trend": "up"},
-    {"crop": "Bajra (Pearl Millet)", "category": "Cereals", "variety": "Hybrid", "mandi": "Jaipur Mandi, Rajasthan", "min_price": 2350, "max_price": 2680, "modal_price": 2520, "unit": "Quintal", "trend": "stable"},
-    {"crop": "Ragi (Finger Millet)", "category": "Cereals", "variety": "Indaf-8", "mandi": "Tumakuru APMC, Karnataka", "min_price": 3400, "max_price": 3950, "modal_price": 3700, "unit": "Quintal", "trend": "up"},
+    # --- 1. CEREALS & MILLETS ---
+    {"crop": "Paddy (Rice)", "category": "Cereals & Millets", "variety": "Sona Masoori", "mandi": "Raichur APMC, Karnataka", "min_price": 2650, "max_price": 3100, "modal_price": 2900, "unit": "Quintal", "trend": "up"},
+    {"crop": "Paddy (Basmati)", "category": "Cereals & Millets", "variety": "1121 Steam", "mandi": "Karnal Mandi, Haryana", "min_price": 3850, "max_price": 4450, "modal_price": 4180, "unit": "Quintal", "trend": "up"},
+    {"crop": "Paddy (Common)", "category": "Cereals & Millets", "variety": "IR-64 Parboiled", "mandi": "Thanjavur Mandi, Tamil Nadu", "min_price": 2250, "max_price": 2540, "modal_price": 2380, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Wheat", "category": "Cereals & Millets", "variety": "Sharbati", "mandi": "Indore Mandi, Madhya Pradesh", "min_price": 2480, "max_price": 2820, "modal_price": 2640, "unit": "Quintal", "trend": "up"},
+    {"crop": "Wheat", "category": "Cereals & Millets", "variety": "Lokwan Bold", "mandi": "Rajkot APMC, Gujarat", "min_price": 2420, "max_price": 2710, "modal_price": 2560, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Maize", "category": "Cereals & Millets", "variety": "Yellow Hybrid", "mandi": "Davangere APMC, Karnataka", "min_price": 2050, "max_price": 2350, "modal_price": 2210, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Barley (Jau)", "category": "Cereals & Millets", "variety": "Feed / Malting", "mandi": "Jaipur Mandi, Rajasthan", "min_price": 2020, "max_price": 2340, "modal_price": 2180, "unit": "Quintal", "trend": "up"},
+    {"crop": "Jowar (Sorghum)", "category": "Cereals & Millets", "variety": "Maldandi White", "mandi": "Vijayapura APMC, Karnataka", "min_price": 3100, "max_price": 3650, "modal_price": 3380, "unit": "Quintal", "trend": "up"},
+    {"crop": "Bajra (Pearl Millet)", "category": "Cereals & Millets", "variety": "Desi / Hybrid", "mandi": "Alwar Mandi, Rajasthan", "min_price": 2350, "max_price": 2680, "modal_price": 2520, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Ragi (Finger Millet)", "category": "Cereals & Millets", "variety": "Indaf-8", "mandi": "Tumakuru APMC, Karnataka", "min_price": 3400, "max_price": 3950, "modal_price": 3700, "unit": "Quintal", "trend": "up"},
+    {"crop": "Foxtail Millet (Navane)", "category": "Cereals & Millets", "variety": "Unpolished Grain", "mandi": "Ballari APMC, Karnataka", "min_price": 3600, "max_price": 4300, "modal_price": 3950, "unit": "Quintal", "trend": "up"},
+    {"crop": "Little Millet (Same)", "category": "Cereals & Millets", "variety": "Organic Grade", "mandi": "Dindigul Mandi, Tamil Nadu", "min_price": 3800, "max_price": 4500, "modal_price": 4150, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Kodo Millet (Arka)", "category": "Cereals & Millets", "variety": "Whole Grain", "mandi": "Mandla Mandi, Madhya Pradesh", "min_price": 3200, "max_price": 3850, "modal_price": 3520, "unit": "Quintal", "trend": "up"},
+    {"crop": "Barnyard Millet (Sanwa)", "category": "Cereals & Millets", "variety": "Cleaned FAQ", "mandi": "Almora Mandi, Uttarakhand", "min_price": 3500, "max_price": 4100, "modal_price": 3800, "unit": "Quintal", "trend": "stable"},
 
-    # --- PULSES ---
-    {"crop": "Tur / Arhar Dal", "category": "Pulses", "variety": "Red Gram", "mandi": "Kalaburagi APMC, Karnataka", "min_price": 7400, "max_price": 8250, "modal_price": 7850, "unit": "Quintal", "trend": "up"},
+    # --- 2. PULSES ---
+    {"crop": "Tur / Arhar Dal", "category": "Pulses", "variety": "Red Gram Whole", "mandi": "Kalaburagi APMC, Karnataka", "min_price": 7400, "max_price": 8250, "modal_price": 7850, "unit": "Quintal", "trend": "up"},
     {"crop": "Bengal Gram (Chana)", "category": "Pulses", "variety": "Desi", "mandi": "Latur APMC, Maharashtra", "min_price": 5650, "max_price": 6200, "modal_price": 5940, "unit": "Quintal", "trend": "up"},
-    {"crop": "Green Gram (Moong)", "category": "Pulses", "variety": "Whole", "mandi": "Gadag APMC, Karnataka", "min_price": 7600, "max_price": 8400, "modal_price": 8050, "unit": "Quintal", "trend": "stable"},
-    {"crop": "Black Gram (Urad)", "category": "Pulses", "variety": "FAQ", "mandi": "Bidar APMC, Karnataka", "min_price": 7100, "max_price": 7900, "modal_price": 7520, "unit": "Quintal", "trend": "down"},
-    {"crop": "Lentil (Masur)", "category": "Pulses", "variety": "Bold", "mandi": "Sagar Mandi, Madhya Pradesh", "min_price": 6600, "max_price": 7250, "modal_price": 6980, "unit": "Quintal", "trend": "up"},
+    {"crop": "Kabuli Chana (Chickpea)", "category": "Pulses", "variety": "Dollar Bold", "mandi": "Indore Mandi, Madhya Pradesh", "min_price": 8800, "max_price": 10400, "modal_price": 9650, "unit": "Quintal", "trend": "up"},
+    {"crop": "Green Gram (Moong)", "category": "Pulses", "variety": "Chamki Whole", "mandi": "Gadag APMC, Karnataka", "min_price": 7600, "max_price": 8400, "modal_price": 8050, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Black Gram (Urad)", "category": "Pulses", "variety": "FAQ Bold", "mandi": "Bidar APMC, Karnataka", "min_price": 7100, "max_price": 7900, "modal_price": 7520, "unit": "Quintal", "trend": "down"},
+    {"crop": "Lentil (Masur)", "category": "Pulses", "variety": "Red Bold", "mandi": "Sagar Mandi, Madhya Pradesh", "min_price": 6600, "max_price": 7250, "modal_price": 6980, "unit": "Quintal", "trend": "up"},
+    {"crop": "Rajma (Kidney Beans)", "category": "Pulses", "variety": "Chitra / Jammu Red", "mandi": "Pune APMC, Maharashtra", "min_price": 8400, "max_price": 9800, "modal_price": 9100, "unit": "Quintal", "trend": "up"},
+    {"crop": "Horse Gram (Kulthi)", "category": "Pulses", "variety": "Desi Brown", "mandi": "Hassan APMC, Karnataka", "min_price": 4600, "max_price": 5300, "modal_price": 4950, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Cowpea (Lobia)", "category": "Pulses", "variety": "White / Red", "mandi": "Mysuru APMC, Karnataka", "min_price": 5800, "max_price": 6600, "modal_price": 6200, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Dry Peas (Matar)", "category": "Pulses", "variety": "White / Green", "mandi": "Kanpur Mandi, Uttar Pradesh", "min_price": 4400, "max_price": 5100, "modal_price": 4750, "unit": "Quintal", "trend": "up"},
 
-    # --- VEGETABLES ---
-    {"crop": "Tomato", "category": "Vegetables", "variety": "Hybrid", "mandi": "Kolar APMC, Karnataka", "min_price": 1800, "max_price": 2450, "modal_price": 2150, "unit": "Quintal", "trend": "up"},
+    # --- 3. VEGETABLES ---
+    {"crop": "Tomato", "category": "Vegetables", "variety": "Hybrid (Nati/Hybrid)", "mandi": "Kolar APMC, Karnataka", "min_price": 1800, "max_price": 2450, "modal_price": 2150, "unit": "Quintal", "trend": "up"},
+    {"crop": "Tomato", "category": "Vegetables", "variety": "Desi Local", "mandi": "Madanapalle APMC, Andhra Pradesh", "min_price": 1650, "max_price": 2250, "modal_price": 1950, "unit": "Quintal", "trend": "up"},
     {"crop": "Onion", "category": "Vegetables", "variety": "Nasik Red", "mandi": "Lasalgaon APMC, Maharashtra", "min_price": 2100, "max_price": 2850, "modal_price": 2500, "unit": "Quintal", "trend": "up"},
+    {"crop": "Onion", "category": "Vegetables", "variety": "Bangalore Rose", "mandi": "Chikkaballapur APMC, Karnataka", "min_price": 2300, "max_price": 3100, "modal_price": 2700, "unit": "Quintal", "trend": "up"},
     {"crop": "Potato", "category": "Vegetables", "variety": "Jyoti", "mandi": "Hassan APMC, Karnataka", "min_price": 1500, "max_price": 1950, "modal_price": 1750, "unit": "Quintal", "trend": "stable"},
-    {"crop": "Brinjal", "category": "Vegetables", "variety": "Purple Round", "mandi": "Bengaluru APMC, Karnataka", "min_price": 1600, "max_price": 2300, "modal_price": 1950, "unit": "Quintal", "trend": "stable"},
-    {"crop": "Cabbage", "category": "Vegetables", "variety": "Green", "mandi": "Belagavi APMC, Karnataka", "min_price": 900, "max_price": 1450, "modal_price": 1200, "unit": "Quintal", "trend": "down"},
+    {"crop": "Potato", "category": "Vegetables", "variety": "Kufri Bahar", "mandi": "Agra Mandi, Uttar Pradesh", "min_price": 1350, "max_price": 1780, "modal_price": 1580, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Brinjal (Eggplant)", "category": "Vegetables", "variety": "Purple Round / Bottle", "mandi": "Bengaluru APMC, Karnataka", "min_price": 1600, "max_price": 2300, "modal_price": 1950, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Cabbage", "category": "Vegetables", "variety": "Green Round", "mandi": "Belagavi APMC, Karnataka", "min_price": 900, "max_price": 1450, "modal_price": 1200, "unit": "Quintal", "trend": "down"},
     {"crop": "Cauliflower", "category": "Vegetables", "variety": "Snowball", "mandi": "Pune APMC, Maharashtra", "min_price": 1400, "max_price": 2100, "modal_price": 1780, "unit": "Quintal", "trend": "up"},
-    {"crop": "Okra (Bhindi)", "category": "Vegetables", "variety": "Hybrid", "mandi": "Mysuru APMC, Karnataka", "min_price": 2400, "max_price": 3200, "modal_price": 2800, "unit": "Quintal", "trend": "up"},
+    {"crop": "Okra (Bhindi)", "category": "Vegetables", "variety": "Tender Green", "mandi": "Mysuru APMC, Karnataka", "min_price": 2400, "max_price": 3200, "modal_price": 2800, "unit": "Quintal", "trend": "up"},
     {"crop": "Carrot", "category": "Vegetables", "variety": "Ooty Red", "mandi": "Chikkaballapur APMC, Karnataka", "min_price": 2200, "max_price": 2900, "modal_price": 2550, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Capsicum (Bell Pepper)", "category": "Vegetables", "variety": "Green / Colored", "mandi": "Bengaluru APMC, Karnataka", "min_price": 2800, "max_price": 3900, "modal_price": 3350, "unit": "Quintal", "trend": "up"},
+    {"crop": "French Beans", "category": "Vegetables", "variety": "Ring / Bush", "mandi": "Kolar APMC, Karnataka", "min_price": 3100, "max_price": 4200, "modal_price": 3650, "unit": "Quintal", "trend": "up"},
+    {"crop": "Green Peas (Matar)", "category": "Vegetables", "variety": "Fresh Pod", "mandi": "Shimla Mandi, Himachal Pradesh", "min_price": 3500, "max_price": 4800, "modal_price": 4150, "unit": "Quintal", "trend": "up"},
+    {"crop": "Bitter Gourd (Karela)", "category": "Vegetables", "variety": "Long Green", "mandi": "Nashik APMC, Maharashtra", "min_price": 2200, "max_price": 3000, "modal_price": 2600, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Bottle Gourd (Lauki)", "category": "Vegetables", "variety": "Hybrid Long", "mandi": "Ahmedabad APMC, Gujarat", "min_price": 1100, "max_price": 1650, "modal_price": 1380, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Ridge Gourd (Turai)", "category": "Vegetables", "variety": "Tender", "mandi": "Hyderabad Mandi, Telangana", "min_price": 1900, "max_price": 2600, "modal_price": 2250, "unit": "Quintal", "trend": "up"},
+    {"crop": "Drumstick (Moringa)", "category": "Vegetables", "variety": "PKM-1", "mandi": "Oddanchatram, Tamil Nadu", "min_price": 3400, "max_price": 4900, "modal_price": 4100, "unit": "Quintal", "trend": "up"},
+    {"crop": "Cucumber (Kheera)", "category": "Vegetables", "variety": "Green / Salad", "mandi": "Bengaluru APMC, Karnataka", "min_price": 1200, "max_price": 1800, "modal_price": 1500, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Beetroot", "category": "Vegetables", "variety": "Dark Red", "mandi": "Ooty Mandi, Tamil Nadu", "min_price": 1700, "max_price": 2300, "modal_price": 2000, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Radish (Mooli)", "category": "Vegetables", "variety": "White Long", "mandi": "Azadpur Mandi, Delhi", "min_price": 950, "max_price": 1450, "modal_price": 1200, "unit": "Quintal", "trend": "down"},
+    {"crop": "Pumpkin (Kaddu)", "category": "Vegetables", "variety": "Red / Green", "mandi": "Bhubaneswar Mandi, Odisha", "min_price": 1000, "max_price": 1500, "modal_price": 1250, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Sweet Potato", "category": "Vegetables", "variety": "Red Skin", "mandi": "Belagavi APMC, Karnataka", "min_price": 1800, "max_price": 2400, "modal_price": 2100, "unit": "Quintal", "trend": "up"},
+    {"crop": "Spinach / Leafy Greens", "category": "Vegetables", "variety": "Palak / Coriander", "mandi": "Bengaluru APMC, Karnataka", "min_price": 1400, "max_price": 2200, "modal_price": 1800, "unit": "Quintal", "trend": "up"},
 
-    # --- FRUITS ---
+    # --- 4. FRUITS ---
     {"crop": "Banana", "category": "Fruits", "variety": "Yelakki", "mandi": "Bengaluru APMC, Karnataka", "min_price": 3200, "max_price": 4100, "modal_price": 3650, "unit": "Quintal", "trend": "up"},
+    {"crop": "Banana", "category": "Fruits", "variety": "Grand Naine (G9)", "mandi": "Jalgaon APMC, Maharashtra", "min_price": 1450, "max_price": 1950, "modal_price": 1700, "unit": "Quintal", "trend": "stable"},
     {"crop": "Mango", "category": "Fruits", "variety": "Alphonso / Badami", "mandi": "Ramanagara APMC, Karnataka", "min_price": 4500, "max_price": 6200, "modal_price": 5400, "unit": "Quintal", "trend": "up"},
+    {"crop": "Mango", "category": "Fruits", "variety": "Banganapalli / Totapuri", "mandi": "Chittoor Mandi, Andhra Pradesh", "min_price": 2800, "max_price": 3900, "modal_price": 3350, "unit": "Quintal", "trend": "up"},
     {"crop": "Pomegranate", "category": "Fruits", "variety": "Bhagwa", "mandi": "Solapur APMC, Maharashtra", "min_price": 6500, "max_price": 8800, "modal_price": 7600, "unit": "Quintal", "trend": "up"},
     {"crop": "Grapes", "category": "Fruits", "variety": "Thompson Seedless", "mandi": "Vijayapura APMC, Karnataka", "min_price": 4200, "max_price": 5600, "modal_price": 4900, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Apple", "category": "Fruits", "variety": "Royal Delicious", "mandi": "Azadpur Mandi, Delhi", "min_price": 6800, "max_price": 9500, "modal_price": 8200, "unit": "Quintal", "trend": "up"},
+    {"crop": "Orange / Mandarin", "category": "Fruits", "variety": "Nagpur Santra", "mandi": "Nagpur APMC, Maharashtra", "min_price": 3200, "max_price": 4400, "modal_price": 3800, "unit": "Quintal", "trend": "up"},
+    {"crop": "Sweet Lime (Mosambi)", "category": "Fruits", "variety": "Nucellar", "mandi": "Anantapur APMC, Andhra Pradesh", "min_price": 2600, "max_price": 3500, "modal_price": 3050, "unit": "Quintal", "trend": "stable"},
     {"crop": "Papaya", "category": "Fruits", "variety": "Red Lady", "mandi": "Anantapur APMC, Andhra Pradesh", "min_price": 1300, "max_price": 1850, "modal_price": 1600, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Watermelon", "category": "Fruits", "variety": "Kiran / Striped", "mandi": "Kolar APMC, Karnataka", "min_price": 1100, "max_price": 1650, "modal_price": 1380, "unit": "Quintal", "trend": "up"},
+    {"crop": "Guava", "category": "Fruits", "variety": "Allahabad Safeda / Taiwan", "mandi": "Prayagraj Mandi, Uttar Pradesh", "min_price": 2400, "max_price": 3300, "modal_price": 2850, "unit": "Quintal", "trend": "up"},
+    {"crop": "Sapota (Chikoo)", "category": "Fruits", "variety": "Kalipatti", "mandi": "Dharwad APMC, Karnataka", "min_price": 2200, "max_price": 3000, "modal_price": 2600, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Pineapple", "category": "Fruits", "variety": "Vazhakulam Queen", "mandi": "Ernakulam Mandi, Kerala", "min_price": 2900, "max_price": 3700, "modal_price": 3300, "unit": "Quintal", "trend": "up"},
+    {"crop": "Lemon / Acid Lime", "category": "Fruits", "variety": "Kagzi", "mandi": "Vijayapura APMC, Karnataka", "min_price": 3600, "max_price": 5200, "modal_price": 4400, "unit": "Quintal", "trend": "up"},
 
-    # --- OILSEEDS ---
-    {"crop": "Groundnut", "category": "Oilseeds", "variety": "G20 Bold", "mandi": "Challakere APMC, Karnataka", "min_price": 5800, "max_price": 6650, "modal_price": 6250, "unit": "Quintal", "trend": "up"},
-    {"crop": "Soybean", "category": "Oilseeds", "variety": "Yellow", "mandi": "Ujjain Mandi, Madhya Pradesh", "min_price": 4450, "max_price": 4950, "modal_price": 4720, "unit": "Quintal", "trend": "stable"},
-    {"crop": "Sunflower", "category": "Oilseeds", "variety": "Hybrid", "mandi": "Koppal APMC, Karnataka", "min_price": 5400, "max_price": 6100, "modal_price": 5780, "unit": "Quintal", "trend": "up"},
+    # --- 5. OILSEEDS ---
+    {"crop": "Groundnut", "category": "Oilseeds", "variety": "G20 Bold Pods", "mandi": "Challakere APMC, Karnataka", "min_price": 5800, "max_price": 6650, "modal_price": 6250, "unit": "Quintal", "trend": "up"},
+    {"crop": "Soybean", "category": "Oilseeds", "variety": "Yellow JS-335", "mandi": "Ujjain Mandi, Madhya Pradesh", "min_price": 4450, "max_price": 4950, "modal_price": 4720, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Sunflower", "category": "Oilseeds", "variety": "Hybrid Seed", "mandi": "Koppal APMC, Karnataka", "min_price": 5400, "max_price": 6100, "modal_price": 5780, "unit": "Quintal", "trend": "up"},
     {"crop": "Mustard", "category": "Oilseeds", "variety": "Black Bold", "mandi": "Alwar Mandi, Rajasthan", "min_price": 5900, "max_price": 6550, "modal_price": 6240, "unit": "Quintal", "trend": "up"},
+    {"crop": "Sesame (Til)", "category": "Oilseeds", "variety": "White Bold", "mandi": "Unjha APMC, Gujarat", "min_price": 11800, "max_price": 13600, "modal_price": 12700, "unit": "Quintal", "trend": "up"},
+    {"crop": "Castor Seed", "category": "Oilseeds", "variety": "Hybrid", "mandi": "Patan APMC, Gujarat", "min_price": 5850, "max_price": 6350, "modal_price": 6100, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Copra (Dry Coconut)", "category": "Oilseeds", "variety": "Ball / Milling", "mandi": "Tiptur APMC, Karnataka", "min_price": 11200, "max_price": 12900, "modal_price": 12100, "unit": "Quintal", "trend": "up"},
+    {"crop": "Safflower (Kusum)", "category": "Oilseeds", "variety": "FAQ", "mandi": "Gadag APMC, Karnataka", "min_price": 4900, "max_price": 5500, "modal_price": 5200, "unit": "Quintal", "trend": "stable"},
 
-    # --- SPICES ---
-    {"crop": "Green Chilli", "category": "Spices", "variety": "G4", "mandi": "Guntur Mandi, Andhra Pradesh", "min_price": 3200, "max_price": 4100, "modal_price": 3650, "unit": "Quintal", "trend": "up"},
+    # --- 6. SPICES & CONDIMENTS ---
+    {"crop": "Green Chilli", "category": "Spices", "variety": "G4 / Bullet", "mandi": "Guntur Mandi, Andhra Pradesh", "min_price": 3200, "max_price": 4100, "modal_price": 3650, "unit": "Quintal", "trend": "up"},
     {"crop": "Dry Red Chilli", "category": "Spices", "variety": "Byadgi Dabbi", "mandi": "Byadgi APMC, Karnataka", "min_price": 16500, "max_price": 22500, "modal_price": 19500, "unit": "Quintal", "trend": "up"},
+    {"crop": "Dry Red Chilli", "category": "Spices", "variety": "Teja S17", "mandi": "Guntur Mandi, Andhra Pradesh", "min_price": 14800, "max_price": 18200, "modal_price": 16500, "unit": "Quintal", "trend": "stable"},
     {"crop": "Turmeric", "category": "Spices", "variety": "Salem Finger", "mandi": "Erode Mandi, Tamil Nadu", "min_price": 13200, "max_price": 15400, "modal_price": 14300, "unit": "Quintal", "trend": "up"},
+    {"crop": "Turmeric", "category": "Spices", "variety": "Nizamabad Bulb", "mandi": "Nizamabad Mandi, Telangana", "min_price": 12100, "max_price": 13900, "modal_price": 13000, "unit": "Quintal", "trend": "up"},
     {"crop": "Ginger (Fresh)", "category": "Spices", "variety": "Rio-de-Janeiro", "mandi": "Shivamogga APMC, Karnataka", "min_price": 4800, "max_price": 6200, "modal_price": 5500, "unit": "Quintal", "trend": "down"},
-    {"crop": "Garlic", "category": "Spices", "variety": "Ooty / Desi", "mandi": "Mandsaur Mandi, Madhya Pradesh", "min_price": 8500, "max_price": 11500, "modal_price": 9900, "unit": "Quintal", "trend": "up"},
+    {"crop": "Garlic", "category": "Spices", "variety": "Ooty / Riyawan", "mandi": "Mandsaur Mandi, Madhya Pradesh", "min_price": 8500, "max_price": 11500, "modal_price": 9900, "unit": "Quintal", "trend": "up"},
+    {"crop": "Coriander Seed (Dhania)", "category": "Spices", "variety": "Eagle / Scooter", "mandi": "Kota Mandi, Rajasthan", "min_price": 6800, "max_price": 7900, "modal_price": 7350, "unit": "Quintal", "trend": "up"},
+    {"crop": "Cumin (Jeera)", "category": "Spices", "variety": "Singapore Bold", "mandi": "Unjha APMC, Gujarat", "min_price": 23500, "max_price": 27200, "modal_price": 25400, "unit": "Quintal", "trend": "up"},
+    {"crop": "Fennel (Saunf)", "category": "Spices", "variety": "Green Export", "mandi": "Unjha APMC, Gujarat", "min_price": 9200, "max_price": 11800, "modal_price": 10500, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Fenugreek (Methi)", "category": "Spices", "variety": "FAQ", "mandi": "Neemuch Mandi, Madhya Pradesh", "min_price": 5400, "max_price": 6200, "modal_price": 5800, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Black Pepper", "category": "Spices", "variety": "Malabar Garbled", "mandi": "Kochi Mandi, Kerala", "min_price": 61000, "max_price": 65500, "modal_price": 63200, "unit": "Quintal", "trend": "up"},
+    {"crop": "Cardamom (Elaichi)", "category": "Spices", "variety": "8mm Bold Green", "mandi": "Vandanmedu Auction, Kerala", "min_price": 215000, "max_price": 248000, "modal_price": 232000, "unit": "Quintal", "trend": "up"},
+    {"crop": "Tamarind (Imli)", "category": "Spices", "variety": "Chintapalli Flower", "mandi": "Hindupur APMC, Andhra Pradesh", "min_price": 8200, "max_price": 11400, "modal_price": 9800, "unit": "Quintal", "trend": "up"},
 
-    # --- CASH & PLANTATION CROPS ---
-    {"crop": "Cotton", "category": "Cash Crops", "variety": "Long Staple", "mandi": "Rajkot APMC, Gujarat", "min_price": 6800, "max_price": 7450, "modal_price": 7150, "unit": "Quintal", "trend": "up"},
-    {"crop": "Arecanut (Supari)", "category": "Cash Crops", "variety": "Rashi Idi", "mandi": "Sirsi APMC, Karnataka", "min_price": 44000, "max_price": 49500, "modal_price": 46800, "unit": "Quintal", "trend": "up"},
-    {"crop": "Sugarcane", "category": "Cash Crops", "variety": "CO-86032 (FRP)", "mandi": "Mandya APMC, Karnataka", "min_price": 315, "max_price": 355, "modal_price": 340, "unit": "Quintal", "trend": "stable"},
+    # --- 7. DRY FRUITS & NUTS ---
+    {"crop": "Cashew Nut (Raw)", "category": "Dry Fruits & Nuts", "variety": "Mangalore / Goa", "mandi": "Mangaluru APMC, Karnataka", "min_price": 12500, "max_price": 15200, "modal_price": 13900, "unit": "Quintal", "trend": "up"},
+    {"crop": "Raisins (Kishmish)", "category": "Dry Fruits & Nuts", "variety": "Sangli Green", "mandi": "Sangli APMC, Maharashtra", "min_price": 14000, "max_price": 21000, "modal_price": 17500, "unit": "Quintal", "trend": "up"},
+    {"crop": "Almond (Badam)", "category": "Dry Fruits & Nuts", "variety": "Kashmiri Kagzi", "mandi": "Srinagar Mandi, J&K", "min_price": 48000, "max_price": 58000, "modal_price": 53000, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Walnut (Akhrot)", "category": "Dry Fruits & Nuts", "variety": "In-Shell Medium", "mandi": "Anantnag Mandi, J&K", "min_price": 26000, "max_price": 34000, "modal_price": 30000, "unit": "Quintal", "trend": "stable"},
+
+    # --- 8. CASH & PLANTATION CROPS ---
+    {"crop": "Cotton", "category": "Cash & Plantation", "variety": "Long Staple (Shankar-6)", "mandi": "Rajkot APMC, Gujarat", "min_price": 6800, "max_price": 7450, "modal_price": 7150, "unit": "Quintal", "trend": "up"},
+    {"crop": "Cotton", "category": "Cash & Plantation", "variety": "Bunny Brahma", "mandi": "Raichur APMC, Karnataka", "min_price": 6650, "max_price": 7300, "modal_price": 6980, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Arecanut (Supari)", "category": "Cash & Plantation", "variety": "Rashi Idi", "mandi": "Sirsi APMC, Karnataka", "min_price": 44000, "max_price": 49500, "modal_price": 46800, "unit": "Quintal", "trend": "up"},
+    {"crop": "Arecanut (Supari)", "category": "Cash & Plantation", "variety": "Chali White", "mandi": "Puttur APMC, Karnataka", "min_price": 38500, "max_price": 43000, "modal_price": 40800, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Coffee Beans", "category": "Cash & Plantation", "variety": "Arabica Parchment", "mandi": "Chikkamagaluru, Karnataka", "min_price": 36000, "max_price": 41500, "modal_price": 38800, "unit": "Quintal", "trend": "up"},
+    {"crop": "Coffee Beans", "category": "Cash & Plantation", "variety": "Robusta Cherry", "mandi": "Kodagu (Coorg), Karnataka", "min_price": 22500, "max_price": 26000, "modal_price": 24200, "unit": "Quintal", "trend": "up"},
+    {"crop": "Sugarcane", "category": "Cash & Plantation", "variety": "CO-86032 (FRP)", "mandi": "Mandya APMC, Karnataka", "min_price": 315, "max_price": 355, "modal_price": 340, "unit": "Quintal", "trend": "stable"},
+    {"crop": "Jute (Raw)", "category": "Cash & Plantation", "variety": "TD-5 Grade", "mandi": "Cooch Behar, West Bengal", "min_price": 5100, "max_price": 5650, "modal_price": 5380, "unit": "Quintal", "trend": "up"},
+    {"crop": "Natural Rubber", "category": "Cash & Plantation", "variety": "RSS-4 Sheet", "mandi": "Kottayam Mandi, Kerala", "min_price": 17800, "max_price": 19200, "modal_price": 18500, "unit": "Quintal", "trend": "up"},
 ]
 
 SEED_EQUIPMENT = [
@@ -131,8 +195,6 @@ if MONGO_URI:
         mongo_client.admin.command("ping")
         db = mongo_client["agritech_db"]
         print("Connected to MongoDB Atlas successfully.")
-        if db["market_prices"].count_documents({}) == 0:
-            db["market_prices"].insert_many([dict(item) for item in SEED_MARKET_PRICES])
         if db["equipment"].count_documents({}) == 0:
             db["equipment"].insert_many([dict(item) for item in SEED_EQUIPMENT])
         if db["buyer_leads"].count_documents({}) == 0:
@@ -155,6 +217,25 @@ def clean_price(val) -> int:
         return int(float(val))
     except (TypeError, ValueError):
         return 0
+
+
+def classify_commodity(name: str) -> str:
+    n = name.lower()
+    if any(k in n for k in ["paddy", "rice", "wheat", "maize", "jowar", "bajra", "ragi", "barley", "millet", "sorghum", "oats"]):
+        return "Cereals & Millets"
+    if any(k in n for k in ["dal", "gram", "moong", "urad", "masur", "lentil", "peas", "rajma", "bean", "arhar", "tur", "cowpea", "kulthi"]):
+        return "Pulses"
+    if any(k in n for k in ["mango", "banana", "apple", "orange", "grape", "pomegranate", "papaya", "guava", "melon", "pineapple", "lemon", "lime", "sapota", "chikoo", "mosambi", "litchi", "jackfruit", "pear", "plum"]):
+        return "Fruits"
+    if any(k in n for k in ["groundnut", "soybean", "soya", "mustard", "sunflower", "sesame", "til", "castor", "copra", "coconut", "linseed", "safflower"]):
+        return "Oilseeds"
+    if any(k in n for k in ["chilli", "turmeric", "ginger", "garlic", "coriander", "cumin", "jeera", "fennel", "fenugreek", "methi", "pepper", "cardamom", "clove", "tamarind", "ajwain"]):
+        return "Spices"
+    if any(k in n for k in ["cashew", "almond", "walnut", "raisin", "pistachio"]):
+        return "Dry Fruits & Nuts"
+    if any(k in n for k in ["cotton", "arecanut", "coffee", "tea", "sugarcane", "jute", "rubber", "tobacco"]):
+        return "Cash & Plantation"
+    return "Vegetables"
 
 
 class EquipmentCreate(BaseModel):
@@ -185,6 +266,7 @@ def health_check():
         "gemini_configured": bool(api_key),
         "gemini_model": GEMINI_MODEL,
         "live_mandi_api": bool(DATA_GOV_API_KEY),
+        "catalog_commodities": len(SEED_MARKET_PRICES),
         "api_mode": "vertexai" if use_vertex else "ai-studio",
     }
 
@@ -317,7 +399,7 @@ def get_scan_history(limit: int = Query(5, ge=1, le=50)):
 
 @app.get("/market-prices")
 async def get_market_prices(
-    limit: int = Query(200, ge=1, le=500),
+    limit: int = Query(500, ge=1, le=1000),
     crop: Optional[str] = None,
     category: Optional[str] = None,
     state: Optional[str] = None,
@@ -330,26 +412,26 @@ async def get_market_prices(
                 params = {
                     "api-key": DATA_GOV_API_KEY,
                     "format": "json",
-                    "limit": 100,
+                    "limit": 400,
                 }
-                if state and state.lower() != "all":
-                    params["filters[state]"] = state
-                async with httpx.AsyncClient(timeout=12.0) as client:
+                async with httpx.AsyncClient(timeout=14.0) as client:
                     resp = await client.get(AGMARKNET_RESOURCE_URL, params=params)
                     data = resp.json()
                     raw_records = data.get("records") or []
                     formatted = []
                     for r in raw_records:
+                        comm = r.get("commodity", "Unknown")
                         formatted.append({
-                            "crop": r.get("commodity", "Unknown"),
-                            "category": "Live Agmarknet",
-                            "variety": r.get("variety", "Standard"),
-                            "mandi": f"{r.get('market', '')}, {r.get('state', '')}".strip(", "),
+                            "crop": comm,
+                            "category": classify_commodity(comm),
+                            "variety": r.get("variety", "FAQ / Standard"),
+                            "mandi": f"{r.get('market', '')}, {r.get('district', '')}, {r.get('state', '')}".replace(", ,", ",").strip(", "),
                             "min_price": clean_price(r.get("min_price")),
                             "max_price": clean_price(r.get("max_price")),
                             "modal_price": clean_price(r.get("modal_price")),
                             "unit": "Quintal",
                             "trend": "up",
+                            "is_live": True,
                             "arrival_date": r.get("arrival_date", ""),
                         })
                     if formatted:
@@ -359,16 +441,44 @@ async def get_market_prices(
                 print(f"Live Agmarknet API warning: {exc}")
         live_items = market_cache["records"]
 
-    combined = live_items + [dict(item) for item in SEED_MARKET_PRICES]
+    catalog_items = [{**item, "is_live": False} for item in SEED_MARKET_PRICES]
+    combined = live_items + catalog_items
 
     if crop:
-        combined = [i for i in combined if crop.lower() in i["crop"].lower() or crop.lower() in i["mandi"].lower()]
+        q = crop.lower()
+        combined = [
+            i for i in combined
+            if q in i["crop"].lower()
+            or q in i["mandi"].lower()
+            or q in i.get("variety", "").lower()
+        ]
     if category and category.lower() != "all":
-        combined = [i for i in combined if i.get("category", "").lower() == category.lower()]
+        if category.lower() == "live":
+            combined = [i for i in combined if i.get("is_live")]
+        else:
+            combined = [i for i in combined if i.get("category", "").lower() == category.lower()]
     if state and state.lower() != "all":
         combined = [i for i in combined if state.lower() in i["mandi"].lower()]
 
     return combined[:limit]
+
+
+def describe_weather_code(code: int) -> str:
+    if code == 0:
+        return "Clear Sunny Sky"
+    if code in (1, 2):
+        return "Partly Cloudy"
+    if code == 3:
+        return "Overcast Clouds"
+    if code in (45, 48):
+        return "Misty / Foggy"
+    if code in (51, 53, 55, 56, 57):
+        return "Light Drizzle"
+    if code in (61, 63, 65, 66, 67, 80, 81, 82):
+        return "Rain Showers"
+    if code in (95, 96, 99):
+        return "Thunderstorm"
+    return "Fair Weather"
 
 
 @app.get("/weather")
@@ -398,7 +508,7 @@ async def get_weather(
                 params={
                     "latitude": lat,
                     "longitude": lon,
-                    "current": "temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,weather_code",
+                    "current": "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,precipitation,weather_code,is_day",
                     "daily": "temperature_2m_max,temperature_2m_min,precipitation_probability_max",
                     "timezone": "auto",
                 },
@@ -408,8 +518,11 @@ async def get_weather(
             daily = w_data.get("daily", {})
 
             temp = current.get("temperature_2m", 28.0)
+            feels_like = current.get("apparent_temperature", temp)
             humidity = current.get("relative_humidity_2m", 60)
             wind = current.get("wind_speed_10m", 10.0)
+            weather_code = int(current.get("weather_code", 1))
+            is_day = int(current.get("is_day", 1))
             rain_prob = (daily.get("precipitation_probability_max") or [15])[0]
 
             if rain_prob >= 50 or current.get("precipitation", 0) > 0:
@@ -426,9 +539,13 @@ async def get_weather(
                 "latitude": lat,
                 "longitude": lon,
                 "temperature_c": temp,
+                "feels_like_c": feels_like,
                 "humidity_percent": humidity,
                 "wind_kmh": wind,
                 "rain_probability": rain_prob,
+                "weather_code": weather_code,
+                "is_day": is_day,
+                "condition_text": describe_weather_code(weather_code),
                 "temp_max": (daily.get("temperature_2m_max") or [temp + 2])[0],
                 "temp_min": (daily.get("temperature_2m_min") or [temp - 5])[0],
                 "spray_advisory": advisory,
