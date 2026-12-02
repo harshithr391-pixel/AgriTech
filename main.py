@@ -15,6 +15,7 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel
 from pymongo import MongoClient
+from bson import ObjectId
 
 load_dotenv()
 
@@ -621,7 +622,94 @@ def add_buyer_lead(lead: BuyerLeadCreate):
     record["id"] = f"lead-{len(SEED_BUYER_LEADS) + 1}"
     SEED_BUYER_LEADS.insert(0, record)
     return record
+SEED_CROPS_INFO = [
+    {
+        "id": "crop-seed-1",
+        "name": "Paddy (Sona Masoori)",
+        "scientific_name": "Oryza sativa",
+        "season": "Kharif (Monsoon)",
+        "soil_type": "Clay Loam / Alluvial Soil",
+        "water_req": "High (Standing Water / Frequent)",
+        "duration": "125–135 days",
+        "expected_yield": "22–26 Quintals / Acre",
+        "notes": "Maintain 2–5 cm water depth during tillering; apply NPK 100:50:50 kg/ha.",
+    },
+    {
+        "id": "crop-seed-2",
+        "name": "Ragi (Finger Millet)",
+        "scientific_name": "Eleusine coracana",
+        "season": "Kharif (Monsoon)",
+        "soil_type": "Red Loamy / Sandy Loam",
+        "water_req": "Low (Rainfed / Drought Tolerant)",
+        "duration": "110–120 days",
+        "expected_yield": "12–16 Quintals / Acre",
+        "notes": "Highly drought-resilient Karnataka staple; treat seeds with Azospirillum.",
+    },
+    {
+        "id": "crop-seed-3",
+        "name": "Tomato (Hybrid)",
+        "scientific_name": "Solanum lycopersicum",
+        "season": "Perennial / All-Season",
+        "soil_type": "Well-Drained Sandy Loam (pH 6.0–7.0)",
+        "water_req": "Moderate (450–650 mm)",
+        "duration": "90–110 days",
+        "expected_yield": "180–240 Quintals / Acre",
+        "notes": "Stake plants at 30 days and use drip irrigation to prevent Early/Late Blight.",
+    },
+]
 
+
+class CropInfoCreate(BaseModel):
+    name: str
+    scientific_name: Optional[str] = ""
+    season: str
+    soil_type: str
+    water_req: Optional[str] = "Moderate (450–650 mm)"
+    duration: Optional[str] = "100–120 days"
+    expected_yield: Optional[str] = "15–20 Quintals / Acre"
+    notes: Optional[str] = ""
+
+
+@app.get("/crops")
+def get_crops_info():
+    if db is not None:
+        try:
+            if db["crops"].count_documents({}) == 0:
+                db["crops"].insert_many([{k: v for k, v in item.items() if k != "id"} for item in SEED_CROPS_INFO])
+            return serialize_docs(db["crops"].find().sort("_id", -1))
+        except Exception as exc:
+            print(f"MongoDB /crops read warning: {exc}")
+    return SEED_CROPS_INFO
+
+
+@app.post("/crops")
+def create_crop_info(crop: CropInfoCreate):
+    record = crop.model_dump()
+    record["created_at"] = datetime.now(timezone.utc).isoformat()
+    if db is not None:
+        try:
+            res = db["crops"].insert_one(dict(record))
+            record["id"] = str(res.inserted_id)
+            return record
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"MongoDB insert failed: {exc}")
+    record["id"] = f"crop-mem-{len(SEED_CROPS_INFO) + 1}"
+    SEED_CROPS_INFO.insert(0, record)
+    return record
+
+
+@app.delete("/crops/{crop_id}")
+def delete_crop_info(crop_id: str):
+    if db is not None:
+        try:
+            query = {"_id": ObjectId(crop_id)} if ObjectId.is_valid(crop_id) else {"_id": crop_id}
+            db["crops"].delete_one(query)
+            return {"deleted": True, "id": crop_id}
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"MongoDB delete failed: {exc}")
+    global SEED_CROPS_INFO
+    SEED_CROPS_INFO = [c for c in SEED_CROPS_INFO if c.get("id") != crop_id]
+    return {"deleted": True, "id": crop_id}
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 8000))
