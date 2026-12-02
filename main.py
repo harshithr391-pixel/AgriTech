@@ -414,8 +414,21 @@ async def get_market_prices(
                     "format": "json",
                     "limit": 400,
                 }
-                async with httpx.AsyncClient(timeout=14.0) as client:
-                    resp = await client.get(AGMARKNET_RESOURCE_URL, params=params)
+                headers = {
+                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+                    "Accept": "application/json",
+                }
+                # Force IPv4 transport and relaxed SSL for NIC/data.gov.in compatibility
+                transport = httpx.AsyncHTTPTransport(local_address="0.0.0.0")
+                async with httpx.AsyncClient(
+                    transport=transport,
+                    timeout=10.0,
+                    verify=False,
+                    follow_redirects=True,
+                ) as client:
+                    resp = await client.get(
+                        AGMARKNET_RESOURCE_URL, params=params, headers=headers
+                    )
                     data = resp.json()
                     raw_records = data.get("records") or []
                     formatted = []
@@ -438,7 +451,7 @@ async def get_market_prices(
                         market_cache["records"] = formatted
                         market_cache["timestamp"] = now
             except Exception as exc:
-                print(f"Live Agmarknet API warning: {exc}")
+                print(f"Agmarknet server-side fetch skipped (browser fallback active): {type(exc).__name__}")
         live_items = market_cache["records"]
 
     catalog_items = [{**item, "is_live": False} for item in SEED_MARKET_PRICES]
@@ -461,7 +474,6 @@ async def get_market_prices(
         combined = [i for i in combined if state.lower() in i["mandi"].lower()]
 
     return combined[:limit]
-
 
 def describe_weather_code(code: int) -> str:
     if code == 0:
