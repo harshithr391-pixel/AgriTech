@@ -6,57 +6,101 @@
   <title>AgriTech — Smart Farming Web App</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; top: 0 !important; }
     .tab-active { background-color: #15803d; color: #ffffff; }
+    /* Suppress Google Translate top bar while keeping full-site translation active */
+    .goog-te-banner-frame.skiptranslate, .goog-te-gadget-icon, #goog-gt-tt { display: none !important; }
+    .skiptranslate iframe { visibility: hidden !important; height: 0 !important; }
+    body > .skiptranslate { display: none !important; }
+
+    /* Weather App Atmospheric Sky Animations */
+    @keyframes floatCloud {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(22px); }
+    }
+    @keyframes pulseSun {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+    @keyframes rainFall {
+      0% { background-position: 0 0; }
+      100% { background-position: -24px 120px; }
+    }
+    .weather-sun-orb {
+      animation: pulseSun 5s ease-in-out infinite;
+      background: radial-gradient(circle, rgba(253,224,71,0.9) 0%, rgba(251,191,36,0.35) 45%, rgba(251,191,36,0) 72%);
+    }
+    .weather-cloud {
+      animation: floatCloud 9s ease-in-out infinite;
+    }
+    .weather-rain-overlay {
+      background-image: repeating-linear-gradient(
+        105deg,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 14px,
+        rgba(186, 230, 253, 0.25) 15px,
+        rgba(186, 230, 253, 0.25) 16px
+      );
+      animation: rainFall 0.9s linear infinite;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
+  <!-- Hidden Google Translate Mount -->
+  <div id="google_translate_element" class="hidden"></div>
+
   <!-- Top Navbar -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
     <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
+      <button onclick="switchTab('home')" class="flex items-center gap-2.5 text-left">
         <span class="text-2xl">🌱</span>
         <div>
           <h1 class="text-xl font-bold text-green-800 leading-tight">AgriTech</h1>
-          <p class="text-[11px] text-slate-500">AI Crop Diagnostics & Mandi Intelligence</p>
+          <p class="text-[11px] text-slate-500">All-India Mandi Rates, Weather & Crop AI</p>
         </div>
-      </div>
+      </button>
 
-      <div class="flex items-center gap-3">
-        <!-- Backend Health Pill -->
-        <span id="server-status" class="text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-medium">
+      <div class="flex items-center gap-2.5">
+        <span id="server-status" class="text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-medium notranslate">
           ● Connecting API...
         </span>
 
-        <!-- Language Selector -->
-        <select id="lang-select" onchange="applyLanguage(this.value)"
-          class="text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-green-600">
+        <select id="lang-select" onchange="triggerFullSiteTranslation(this.value)" aria-label="Select Language"
+          class="notranslate text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-green-600">
           <option value="en">🌐 English</option>
           <option value="hi">🌐 हिन्दी (Hindi)</option>
           <option value="kn">🌐 ಕನ್ನಡ (Kannada)</option>
           <option value="te">🌐 తెలుగు (Telugu)</option>
           <option value="ta">🌐 தமிழ் (Tamil)</option>
+          <option value="mr">🌐 मराठी (Marathi)</option>
+          <option value="ml">🌐 മലയാളം (Malayalam)</option>
+          <option value="bn">🌐 বাংলা (Bengali)</option>
+          <option value="gu">🌐 ગુજરાતી (Gujarati)</option>
+          <option value="pa">🌐 ਪੰਜਾਬੀ (Punjabi)</option>
         </select>
       </div>
     </div>
 
     <!-- Module Navigation Tabs -->
     <nav class="max-w-6xl mx-auto px-4 pb-2 flex gap-2 overflow-x-auto text-sm font-medium">
-      <button onclick="switchTab('disease')" id="nav-disease" class="tab-active px-3.5 py-1.5 rounded-lg whitespace-nowrap transition">
-        🔬 <span data-i18n="nav_disease">Disease AI</span>
-      </button>
-      <button onclick="switchTab('weather')" id="nav-weather" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
-        ⛅ <span data-i18n="nav_weather">Weather & Spray</span>
+      <button onclick="switchTab('home')" id="nav-home" class="tab-active px-3.5 py-1.5 rounded-lg whitespace-nowrap transition">
+        🏠 Home
       </button>
       <button onclick="switchTab('market')" id="nav-market" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
-        📊 <span data-i18n="nav_market">Mandi Prices</span>
+        📊 Mandi Prices (All India)
+      </button>
+      <button onclick="switchTab('weather')" id="nav-weather" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+        ⛅ Weather & Spray
+      </button>
+      <button onclick="switchTab('disease')" id="nav-disease" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+        🔬 Disease AI
       </button>
       <button onclick="switchTab('npk')" id="nav-npk" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
-        🧪 <span data-i18n="nav_npk">NPK Calculator</span>
+        🧪 NPK Calculator
       </button>
       <button onclick="switchTab('market-hub')" id="nav-market-hub" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
-        🚜 <span data-i18n="nav_hub">Rentals & B2B Leads</span>
+        🚜 Rentals & B2B Leads
       </button>
     </nav>
   </header>
@@ -64,20 +108,303 @@
   <!-- Main Content -->
   <main class="max-w-6xl mx-auto w-full px-4 py-6 flex-1">
 
-    <!-- 1. DISEASE AI SECTION -->
-    <section id="sec-disease" class="space-y-6">
+    <!-- 0. DEDICATED FRONT PAGE / HOME LANDING SECTION -->
+    <section id="sec-home" class="space-y-8">
+      <!-- Hero Banner -->
+      <div class="bg-gradient-to-br from-green-900 via-emerald-800 to-teal-900 text-white rounded-3xl p-7 sm:p-10 shadow-lg relative overflow-hidden">
+        <div class="max-w-3xl space-y-4 relative z-10">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-400/20 text-emerald-100 border border-emerald-300/30">
+              🇮🇳 All-India Digital Krishi Platform
+            </span>
+            <span class="text-xs font-semibold px-3 py-1 rounded-full bg-white/10 text-amber-200">
+              Live Agmarknet + Gemini Vision AI
+            </span>
+          </div>
+          <h2 class="text-3xl sm:text-4xl font-extrabold leading-tight">
+            Every Indian Crop Price, Live Weather Sky & AI Leaf Doctor in One Place
+          </h2>
+          <p class="text-sm sm:text-base text-emerald-100 max-w-2xl">
+            Check real-time APMC wholesale rates across all Indian states and crop varieties, plan pesticide sprays with live meteorological forecasts, and diagnose crop diseases in 10 Indian languages.
+          </p>
+
+          <!-- Quick Front-Page Crop Search Bar -->
+          <div class="flex flex-col sm:flex-row gap-2.5 pt-2 max-w-xl">
+            <input id="home-quick-search" type="text" placeholder="Search any crop or variety (e.g. Basmati, Byadgi, Alphonso, Cotton)..."
+              onkeydown="if(event.key==='Enter') jumpToMandiSearch()"
+              class="flex-1 rounded-xl px-4 py-3 text-sm text-slate-900 bg-white shadow focus:outline-none focus:ring-2 focus:ring-amber-400" />
+            <button onclick="jumpToMandiSearch()"
+              class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold px-5 py-3 rounded-xl shadow transition whitespace-nowrap">
+              🔍 Find Mandi Rates
+            </button>
+          </div>
+
+          <div class="flex flex-wrap gap-3 pt-1">
+            <button onclick="switchTab('disease')"
+              class="bg-white/15 hover:bg-white/25 text-white text-sm font-semibold px-4 py-2 rounded-xl border border-white/25 transition">
+              📸 Scan Leaf Disease
+            </button>
+            <button onclick="switchTab('weather')"
+              class="bg-white/15 hover:bg-white/25 text-white text-sm font-semibold px-4 py-2 rounded-xl border border-white/25 transition">
+              ⛅ Open Live Weather App
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Telemetry Cards Strip -->
+      <div class="grid sm:grid-cols-3 gap-4">
+        <div onclick="switchTab('market')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-green-500 transition">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold uppercase text-green-700">Live & All-India Mandis</p>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-800 font-bold">LIVE FEED</span>
+          </div>
+          <p class="text-2xl font-extrabold text-slate-900 mt-1" id="home-crop-count">85+ Varieties</p>
+          <p class="text-xs text-slate-500 mt-1">Cereals, Millets, Pulses, Vegetables, Fruits, Oilseeds, Spices & Cash Crops</p>
+        </div>
+
+        <div onclick="switchTab('weather')" class="cursor-pointer bg-gradient-to-r from-sky-600 to-blue-700 text-white p-5 rounded-2xl shadow-sm hover:opacity-95 transition">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold uppercase text-sky-100">Farm Weather & Spray</p>
+            <span id="home-weather-icon" class="text-xl">⛅</span>
+          </div>
+          <p class="text-2xl font-extrabold mt-1" id="home-temp">--°C</p>
+          <p class="text-xs text-sky-100 mt-1 line-clamp-1" id="home-weather-desc">Checking live atmospheric conditions...</p>
+        </div>
+
+        <div onclick="startVoiceAssistant()" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-green-500 transition">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold uppercase text-amber-700">Voice & 10 Languages</p>
+            <span class="text-xl">🎙️</span>
+          </div>
+          <p class="text-2xl font-extrabold text-slate-900 mt-1">Hands-Free Krishi</p>
+          <p class="text-xs text-slate-500 mt-1">Speak "Mandi", "Weather", "NPK", or switch language in top bar</p>
+        </div>
+      </div>
+
+      <!-- Featured Live Mandi Ticker Preview on Front Page -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Today's Featured APMC Mandi Highlights</h3>
+            <p class="text-xs text-slate-500">Snapshot across major Indian markets — click View All for every crop & variety</p>
+          </div>
+          <button onclick="switchTab('market')" class="text-sm font-bold text-green-700 hover:text-green-800">
+            View All Crops & Live Prices →
+          </button>
+        </div>
+        <div id="home-mandi-preview" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+          <p class="text-slate-400">Loading featured rates...</p>
+        </div>
+      </div>
+
+      <!-- All Modules Directory Grid -->
+      <div>
+        <h3 class="text-lg font-bold text-slate-900 mb-3">Smart Farming Modules</h3>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div onclick="switchTab('market')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
+            <div class="text-3xl mb-2">📊</div>
+            <h4 class="font-bold text-slate-900">All-India Mandi Price Board</h4>
+            <p class="text-xs text-slate-600 mt-1">Live Agmarknet feed + 85+ Indian crop varieties across all 8 commodity groups and states.</p>
+          </div>
+          <div onclick="switchTab('weather')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
+            <div class="text-3xl mb-2">🌤️</div>
+            <h4 class="font-bold text-slate-900">Live Weather & Spray App</h4>
+            <p class="text-xs text-slate-600 mt-1">Dynamic sky forecast with wind drift, rain washout alerts, and optimal pesticide spray timing.</p>
+          </div>
+          <div onclick="switchTab('disease')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
+            <div class="text-3xl mb-2">🔬</div>
+            <h4 class="font-bold text-slate-900">Gemini Leaf Disease AI</h4>
+            <p class="text-xs text-slate-600 mt-1">Snap or upload any diseased leaf for instant identification, chemical dosage, and organic remedies.</p>
+          </div>
+          <div onclick="switchTab('npk')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
+            <div class="text-3xl mb-2">🧪</div>
+            <h4 class="font-bold text-slate-900">NPK Fertilizer Calculator</h4>
+            <p class="text-xs text-slate-600 mt-1">Exact Urea, DAP, and MOP bag calculations tailored to your crop and acreage.</p>
+          </div>
+          <div onclick="switchTab('market-hub')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
+            <div class="text-3xl mb-2">🚜</div>
+            <h4 class="font-bold text-slate-900">Machinery & Drone Rentals</h4>
+            <p class="text-xs text-slate-600 mt-1">Rent tractors, rotavators, and 16L spraying drones from verified local providers.</p>
+          </div>
+          <div onclick="switchTab('market-hub')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
+            <div class="text-3xl mb-2">🤝</div>
+            <h4 class="font-bold text-slate-900">Direct B2B Buyer Leads</h4>
+            <p class="text-xs text-slate-600 mt-1">Sell bulk harvests directly to retail chains, exporters, and spice processors.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. ALL-INDIA MANDI MARKET PRICES SECTION -->
+    <section id="sec-market" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-xl font-bold text-slate-900">All-India APMC Mandi Crop Prices</h2>
+              <span id="mandi-total-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-green-100 text-green-800">Loading...</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Live Agmarknet feed + complete Indian catalog across every crop type & variety</p>
+          </div>
+
+          <div class="flex flex-wrap gap-2 w-full lg:w-auto">
+            <select id="market-source" onchange="filterMarketPrices()"
+              class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-green-600">
+              <option value="all">All Sources (Live + Catalog)</option>
+              <option value="live">🔴 Live Agmarknet Only</option>
+              <option value="catalog">🇮🇳 All-India Crop Catalog</option>
+            </select>
+
+            <select id="market-state" onchange="filterMarketPrices()"
+              class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-green-600">
+              <option value="all">All States & UTs</option>
+              <option value="Karnataka">Karnataka</option>
+              <option value="Maharashtra">Maharashtra</option>
+              <option value="Andhra Pradesh">Andhra Pradesh</option>
+              <option value="Telangana">Telangana</option>
+              <option value="Tamil Nadu">Tamil Nadu</option>
+              <option value="Kerala">Kerala</option>
+              <option value="Madhya Pradesh">Madhya Pradesh</option>
+              <option value="Gujarat">Gujarat</option>
+              <option value="Rajasthan">Rajasthan</option>
+              <option value="Uttar Pradesh">Uttar Pradesh</option>
+              <option value="Haryana">Haryana</option>
+              <option value="Punjab">Punjab</option>
+              <option value="West Bengal">West Bengal</option>
+              <option value="Odisha">Odisha</option>
+              <option value="Himachal Pradesh">Himachal Pradesh</option>
+              <option value="J&K">Jammu & Kashmir</option>
+              <option value="Delhi">Delhi</option>
+            </select>
+
+            <input id="market-search" type="text" oninput="filterMarketPrices()" placeholder="Search crop, variety, or mandi..."
+              class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-green-600" />
+          </div>
+        </div>
+
+        <!-- All 8 Agmarknet Commodity Group Pills -->
+        <div id="category-pills" class="flex gap-2 overflow-x-auto pb-3 mb-3 text-xs font-semibold">
+          <button onclick="setMarketCategory('all', this)" class="cat-pill bg-green-700 text-white px-3 py-1.5 rounded-full whitespace-nowrap">All Commodities</button>
+          <button onclick="setMarketCategory('Cereals & Millets', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🌾 Cereals & Millets</button>
+          <button onclick="setMarketCategory('Pulses', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🫘 Pulses & Dals</button>
+          <button onclick="setMarketCategory('Vegetables', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🍅 Vegetables</button>
+          <button onclick="setMarketCategory('Fruits', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🥭 Fruits</button>
+          <button onclick="setMarketCategory('Oilseeds', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🌻 Oilseeds</button>
+          <button onclick="setMarketCategory('Spices', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🌶️ Spices</button>
+          <button onclick="setMarketCategory('Dry Fruits & Nuts', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🥜 Dry Fruits & Nuts</button>
+          <button onclick="setMarketCategory('Cash & Plantation', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🌿 Cash & Plantation</button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+                <th class="py-3 px-3">Crop & Group</th>
+                <th class="py-3 px-3">Variety / Type</th>
+                <th class="py-3 px-3">Mandi & State</th>
+                <th class="py-3 px-3">Min – Max (₹/Qtl)</th>
+                <th class="py-3 px-3">Modal Price</th>
+                <th class="py-3 px-3">Status</th>
+              </tr>
+            </thead>
+            <tbody id="market-tbody" class="divide-y divide-slate-100">
+              <tr><td colspan="6" class="py-4 text-center text-slate-400">Loading all-India market prices...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. WEATHER APP-STYLE DYNAMIC SKY SECTION -->
+    <section id="sec-weather" class="hidden space-y-6">
+      <div id="weather-app-shell"
+        class="relative overflow-hidden rounded-3xl shadow-xl text-white transition-all duration-700 bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-800 p-6 sm:p-8">
+
+        <!-- Atmospheric Sky Decorations -->
+        <div id="weather-sun-effect" class="weather-sun-orb pointer-events-none absolute -top-14 -right-14 w-64 h-64 rounded-full"></div>
+        <div id="weather-cloud-effect" class="weather-cloud pointer-events-none absolute top-10 right-16 text-7xl opacity-25 select-none">☁️</div>
+        <div id="weather-rain-effect" class="weather-rain-overlay hidden pointer-events-none absolute inset-0"></div>
+
+        <div class="relative z-10 space-y-6">
+          <!-- Top Search Bar inside Weather App -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-sm">
+                Live Meteorological Forecast
+              </span>
+              <h2 class="text-2xl sm:text-3xl font-extrabold mt-2" id="w-city">Bengaluru, Karnataka</h2>
+              <p class="text-xs text-white/80" id="w-condition-line">Partly Cloudy • Real-Time Agri Telemetry</p>
+            </div>
+
+            <div class="flex gap-2 w-full sm:w-auto">
+              <input id="weather-city" type="text" value="Bengaluru" placeholder="Search city or district..."
+                onkeydown="if(event.key==='Enter') loadWeather()"
+                class="flex-1 sm:w-56 rounded-xl px-3.5 py-2 text-sm text-slate-900 bg-white/95 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-300" />
+              <button onclick="loadWeather()"
+                class="bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/30 text-white text-sm font-bold px-4 py-2 rounded-xl transition">
+                Update
+              </button>
+            </div>
+          </div>
+
+          <!-- Primary Hero Temperature Display (Apple/Google Weather Style) -->
+          <div class="flex flex-wrap items-center justify-between gap-6 py-2">
+            <div class="flex items-center gap-4">
+              <span id="w-big-icon" class="text-6xl sm:text-7xl drop-shadow">⛅</span>
+              <div>
+                <div class="text-5xl sm:text-6xl font-extrabold tracking-tight" id="w-temp">--°C</div>
+                <p class="text-sm text-white/90 mt-1" id="w-feels">Feels like --°C • High --° / Low --°</p>
+              </div>
+            </div>
+
+            <!-- Glassmorphic Spray Status Pill -->
+            <div class="bg-white/15 backdrop-blur-md border border-white/25 rounded-2xl p-4 max-w-md">
+              <p class="text-xs font-bold uppercase tracking-wider text-amber-200 mb-1">🚜 AI Pesticide & Nutrient Spray Advisory</p>
+              <p class="text-sm text-white leading-relaxed" id="w-advisory">Fetching weather advisory...</p>
+            </div>
+          </div>
+
+          <!-- Frosted Glass Weather Metrics Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+            <div class="p-4 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20">
+              <p class="text-xs text-white/75 font-semibold uppercase">💧 Humidity</p>
+              <p class="text-2xl font-bold mt-1" id="w-humidity">--%</p>
+              <p class="text-[11px] text-white/70 mt-0.5">Fungal spore risk</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20">
+              <p class="text-xs text-white/75 font-semibold uppercase">💨 Wind Speed</p>
+              <p class="text-2xl font-bold mt-1" id="w-wind">-- km/h</p>
+              <p class="text-[11px] text-white/70 mt-0.5">Spray drift indicator</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20">
+              <p class="text-xs text-white/75 font-semibold uppercase">🌧️ Rain Chance</p>
+              <p class="text-2xl font-bold mt-1" id="w-rain">--%</p>
+              <p class="text-[11px] text-white/70 mt-0.5">Next 24 hours</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20">
+              <p class="text-xs text-white/75 font-semibold uppercase">🌡️ Min / Max</p>
+              <p class="text-2xl font-bold mt-1" id="w-minmax">--° / --°</p>
+              <p class="text-[11px] text-white/70 mt-0.5">Daily range</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. DISEASE AI SECTION -->
+    <section id="sec-disease" class="hidden space-y-6">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
         <div class="text-center max-w-xl mx-auto mb-6">
           <span class="inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-100 text-amber-800 mb-2">
             Gemini Vision AI Diagnostics
           </span>
-          <h2 class="text-2xl font-bold text-slate-900" data-i18n="disease_title">Leaf Disease Detection</h2>
-          <p class="text-sm text-slate-500 mt-1" data-i18n="disease_sub">
+          <h2 class="text-2xl font-bold text-slate-900">Leaf Disease Detection</h2>
+          <p class="text-sm text-slate-500 mt-1">
             Upload or capture a clear photo of an affected crop leaf for instant disease identification, pesticide dosage, and organic remedies.
           </p>
         </div>
 
-        <!-- Upload Box -->
         <div class="max-w-lg mx-auto">
           <label for="leaf-input"
             class="flex flex-col items-center justify-center border-2 border-dashed border-green-400 bg-green-50/50 hover:bg-green-50 rounded-xl p-6 cursor-pointer transition">
@@ -90,7 +417,6 @@
             <input id="leaf-input" type="file" accept="image/*" class="hidden" onchange="previewLeaf(event)" />
           </label>
 
-          <!-- Action Buttons -->
           <div class="flex gap-3 mt-4 justify-center">
             <button id="analyze-btn" onclick="analyzeLeaf()"
               class="bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-semibold px-6 py-2.5 rounded-xl shadow-sm transition">
@@ -102,11 +428,9 @@
             </button>
           </div>
 
-          <!-- Inline Error Banner -->
           <div id="disease-error" class="hidden mt-4 p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm break-words"></div>
         </div>
 
-        <!-- Diagnosis Output Card -->
         <div id="diagnosis-result" class="hidden max-w-2xl mx-auto mt-6 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200 pb-3">
             <div>
@@ -144,7 +468,6 @@
         </div>
       </div>
 
-      <!-- Recent Leaf Scans -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
         <h3 class="text-lg font-bold text-slate-900 mb-3">Recent Leaf Scans</h3>
         <div id="scan-history-list" class="space-y-2.5 text-sm">
@@ -153,110 +476,6 @@
       </div>
     </section>
 
-    <!-- 2. WEATHER & SPRAY ADVISORY SECTION -->
-    <section id="sec-weather" class="hidden space-y-6">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-          <div>
-            <h2 class="text-xl font-bold text-slate-900">Real-Time Farm Weather & Spray Advisory</h2>
-            <p class="text-xs text-slate-500">Live meteorological conditions & pesticide spraying guidance</p>
-          </div>
-          <div class="flex gap-2">
-            <input id="weather-city" type="text" value="Bengaluru" placeholder="Enter city..."
-              class="border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-600" />
-            <button onclick="loadWeather()" class="bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2 rounded-xl">
-              Check
-            </button>
-          </div>
-        </div>
-
-        <div id="weather-card" class="grid sm:grid-cols-4 gap-4">
-          <div class="p-4 rounded-xl bg-sky-50 border border-sky-100">
-            <p class="text-xs text-sky-700 font-semibold">Location & Temp</p>
-            <p class="text-2xl font-bold text-slate-900 mt-1" id="w-temp">--°C</p>
-            <p class="text-xs text-slate-600 mt-0.5" id="w-city">Loading...</p>
-          </div>
-          <div class="p-4 rounded-xl bg-teal-50 border border-teal-100">
-            <p class="text-xs text-teal-700 font-semibold">Humidity</p>
-            <p class="text-2xl font-bold text-slate-900 mt-1" id="w-humidity">--%</p>
-            <p class="text-xs text-slate-600 mt-0.5">Fungal risk indicator</p>
-          </div>
-          <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-100">
-            <p class="text-xs text-indigo-700 font-semibold">Wind Speed</p>
-            <p class="text-2xl font-bold text-slate-900 mt-1" id="w-wind">-- km/h</p>
-            <p class="text-xs text-slate-600 mt-0.5">Drift safety check</p>
-          </div>
-          <div class="p-4 rounded-xl bg-amber-50 border border-amber-100">
-            <p class="text-xs text-amber-700 font-semibold">Rain Probability</p>
-            <p class="text-2xl font-bold text-slate-900 mt-1" id="w-rain">--%</p>
-            <p class="text-xs text-slate-600 mt-0.5">Next 24 hours</p>
-          </div>
-        </div>
-
-        <div class="mt-4 p-4 rounded-xl bg-green-50 border border-green-200 text-sm text-green-900">
-          <span class="font-bold">🚜 AI Spray Advisory: </span>
-          <span id="w-advisory">Fetching weather advisory...</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. MANDI MARKET PRICES SECTION -->
-<section id="sec-market" class="hidden space-y-6">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h2 class="text-xl font-bold text-slate-900">APMC Mandi Crop Prices (All Commodities)</h2>
-            <p class="text-xs text-slate-500">Wholesale rates across Cereals, Pulses, Vegetables, Fruits, Oilseeds, Spices & Cash Crops</p>
-          </div>
-          <div class="flex flex-wrap gap-2 w-full sm:w-auto">
-            <select id="market-state" onchange="filterMarketPrices()"
-              class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-green-600">
-              <option value="all">All States</option>
-              <option value="Karnataka">Karnataka</option>
-              <option value="Maharashtra">Maharashtra</option>
-              <option value="Andhra Pradesh">Andhra Pradesh</option>
-              <option value="Madhya Pradesh">Madhya Pradesh</option>
-              <option value="Gujarat">Gujarat</option>
-              <option value="Rajasthan">Rajasthan</option>
-              <option value="Tamil Nadu">Tamil Nadu</option>
-            </select>
-            <input id="market-search" type="text" oninput="filterMarketPrices()" placeholder="Search crop or mandi..."
-              class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm w-full sm:w-60 focus:outline-none focus:ring-2 focus:ring-green-600" />
-          </div>
-        </div>
-
-        <!-- Category Filter Pills -->
-        <div id="category-pills" class="flex gap-2 overflow-x-auto pb-3 mb-3 text-xs font-semibold">
-          <button onclick="setMarketCategory('all', this)" class="cat-pill bg-green-700 text-white px-3 py-1.5 rounded-full whitespace-nowrap">All Crops</button>
-          <button onclick="setMarketCategory('Live Agmarknet', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🔴 Live Agmarknet</button>
-          <button onclick="setMarketCategory('Cereals', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🌾 Cereals & Millets</button>
-          <button onclick="setMarketCategory('Pulses', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🫘 Pulses</button>
-          <button onclick="setMarketCategory('Vegetables', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🍅 Vegetables</button>
-          <button onclick="setMarketCategory('Fruits', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🥭 Fruits</button>
-          <button onclick="setMarketCategory('Oilseeds', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🌻 Oilseeds</button>
-          <button onclick="setMarketCategory('Spices', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🌶️ Spices</button>
-          <button onclick="setMarketCategory('Cash Crops', this)" class="cat-pill bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">🌿 Cash Crops</button>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
-                <th class="py-3 px-3">Crop & Category</th>
-                <th class="py-3 px-3">Variety</th>
-                <th class="py-3 px-3">Mandi / Market</th>
-                <th class="py-3 px-3">Min – Max (₹/Qtl)</th>
-                <th class="py-3 px-3">Modal Price</th>
-                <th class="py-3 px-3">Trend</th>
-              </tr>
-            </thead>
-            <tbody id="market-tbody" class="divide-y divide-slate-100">
-              <tr><td colspan="6" class="py-4 text-center text-slate-400">Loading market prices...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
     <!-- 4. NPK FERTILIZER CALCULATOR SECTION -->
     <section id="sec-npk" class="hidden space-y-6">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 max-w-2xl mx-auto">
@@ -306,7 +525,6 @@
     <!-- 5. EQUIPMENT RENTAL & B2B LEADS SECTION -->
     <section id="sec-market-hub" class="hidden space-y-6">
       <div class="grid md:grid-cols-2 gap-6">
-        <!-- Equipment Rentals -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
           <h2 class="text-lg font-bold text-slate-900 mb-3">🚜 Machinery & Equipment Rentals</h2>
           <div id="equipment-list" class="space-y-3 text-sm">
@@ -314,7 +532,6 @@
           </div>
         </div>
 
-        <!-- B2B Direct Buyer Leads -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
           <h2 class="text-lg font-bold text-slate-900 mb-3">🤝 Direct B2B Crop Buyer Leads</h2>
           <div id="buyer-leads-list" class="space-y-3 text-sm">
@@ -332,6 +549,28 @@
     🎙️
   </button>
 
+  <!-- Google Translate Full-Site Script -->
+  <script>
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        { pageLanguage: "en", includedLanguages: "en,hi,kn,te,ta,mr,ml,bn,gu,pa", autoDisplay: false },
+        "google_translate_element"
+      );
+    }
+
+    function triggerFullSiteTranslation(lang) {
+      const combo = document.querySelector(".goog-te-combo");
+      if (combo) {
+        combo.value = lang;
+        combo.dispatchEvent(new Event("change"));
+      } else {
+        document.cookie = `googtrans=/en/${lang}; path=/`;
+        window.location.reload();
+      }
+    }
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
   <script>
     const API_BASE =
       window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
@@ -339,66 +578,11 @@
         : "https://agritech-xely.onrender.com";
 
     let allMarketPrices = [];
+    let selectedMarketCategory = "all";
     let latestDiagnosisText = "";
 
-    const I18N = {
-      en: {
-        nav_disease: "Disease AI",
-        nav_weather: "Weather & Spray",
-        nav_market: "Mandi Prices",
-        nav_npk: "NPK Calculator",
-        nav_hub: "Rentals & B2B Leads",
-        disease_title: "Leaf Disease Detection",
-        disease_sub: "Upload or capture a clear photo of an affected crop leaf for instant disease identification, pesticide dosage, and organic remedies.",
-      },
-      hi: {
-        nav_disease: "रोग पहचान AI",
-        nav_weather: "मौसम और छिड़काव",
-        nav_market: "मंडी भाव",
-        nav_npk: "खाद कैलकुलेटर",
-        nav_hub: "किराया और खरीदार",
-        disease_title: "पत्ती रोग पहचान (AI)",
-        disease_sub: "तुरंत रोग पहचान, कीटनाशक मात्रा और जैविक उपचार के लिए प्रभावित पत्ती की फोटो अपलोड करें।",
-      },
-      kn: {
-        nav_disease: "ರೋಗ ಪತ್ತೆ AI",
-        nav_weather: "ಹವಾಮಾನ ಸಲಹೆ",
-        nav_market: "ಮಾರುಕಟ್ಟೆ ದರ",
-        nav_npk: "ಗೊಬ್ಬರ ಲೆಕ್ಕಾಚಾರ",
-        nav_hub: "ಯಂತ್ರ ಬಾಡಿಗೆ & ಖರೀದಿದಾರರು",
-        disease_title: "ಎಲೆ ರೋಗ ಪತ್ತೆ (AI)",
-        disease_sub: "ತಕ್ಷಣದ ರೋಗ ಪತ್ತೆ ಮತ್ತು ಔಷಧಿ ಪ್ರಮಾಣಕ್ಕಾಗಿ ಪೀಡಿತ ಎಲೆಯ ಫೋಟೋವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
-      },
-      te: {
-        nav_disease: "వ్యాధి నిర్ధారణ AI",
-        nav_weather: "వాతావరణం",
-        nav_market: "మార్కెట్ ధరలు",
-        nav_npk: "ఎరువుల లెక్క",
-        nav_hub: "యంత్రాలు & కొనుగోలుదారులు",
-        disease_title: "ఆకు వ్యాధి నిర్ధారణ",
-        disease_sub: "వ్యాధి గుర్తింపు మరియు మందుల మోతాదు కోసం ఆకు ఫోటోను అప్‌లోడ్ చేయండి.",
-      },
-      ta: {
-        nav_disease: "நோய் கண்டறிதல் AI",
-        nav_weather: "வானிலை ஆலோசனை",
-        nav_market: "சந்தை விலைகள்",
-        nav_npk: "உரக் கணக்கீடு",
-        nav_hub: "வாடகை & கொள்முதல்",
-        disease_title: "இலை நோய் கண்டறிதல்",
-        disease_sub: "உடனடி நோய் கண்டறிதல் மற்றும் மருந்து அளவிற்கு பாதிக்கப்பட்ட இலையின் புகைப்படத்தை பதிவேற்றவும்.",
-      },
-    };
-
-    function applyLanguage(lang) {
-      const dict = I18N[lang] || I18N.en;
-      document.querySelectorAll("[data-i18n]").forEach((el) => {
-        const key = el.getAttribute("data-i18n");
-        if (dict[key]) el.textContent = dict[key];
-      });
-    }
-
     function switchTab(tabId) {
-      ["disease", "weather", "market", "npk", "market-hub"].forEach((id) => {
+      ["home", "market", "weather", "disease", "npk", "market-hub"].forEach((id) => {
         document.getElementById(`sec-${id}`).classList.toggle("hidden", id !== tabId);
         const btn = document.getElementById(`nav-${id}`);
         if (id === tabId) {
@@ -409,6 +593,15 @@
           btn.classList.add("text-slate-600", "hover:bg-slate-100");
         }
       });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function jumpToMandiSearch() {
+      const q = document.getElementById("home-quick-search").value.trim();
+      switchTab("market");
+      const searchInput = document.getElementById("market-search");
+      searchInput.value = q;
+      filterMarketPrices();
     }
 
     async function wakeAndCheckBackend() {
@@ -416,12 +609,12 @@
       try {
         const res = await fetch(`${API_BASE}/`);
         if (res.ok) {
-          pill.className = "text-xs px-2.5 py-1 rounded-full bg-green-100 text-green-800 font-semibold";
+          pill.className = "text-xs px-2.5 py-1 rounded-full bg-green-100 text-green-800 font-semibold notranslate";
           pill.textContent = "● API Online";
           return true;
         }
       } catch (e) {}
-      pill.className = "text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-800 font-semibold";
+      pill.className = "text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-800 font-semibold notranslate";
       pill.textContent = "● API Waking Up...";
       return false;
     }
@@ -539,23 +732,84 @@
       }
     }
 
+    function applyWeatherTheme(code, isDay) {
+      const shell = document.getElementById("weather-app-shell");
+      const sun = document.getElementById("weather-sun-effect");
+      const cloud = document.getElementById("weather-cloud-effect");
+      const rain = document.getElementById("weather-rain-effect");
+      const iconEl = document.getElementById("w-big-icon");
+      const homeIcon = document.getElementById("home-weather-icon");
+
+      let gradient = "from-sky-400 via-blue-500 to-indigo-700";
+      let icon = isDay ? "☀️" : "🌙";
+      sun.classList.remove("hidden");
+      cloud.classList.add("hidden");
+      rain.classList.add("hidden");
+
+      if (!isDay) {
+        gradient = "from-slate-900 via-indigo-950 to-slate-900";
+        sun.classList.add("hidden");
+      }
+
+      if ([1, 2].includes(code)) {
+        gradient = isDay
+          ? "from-sky-500 via-blue-600 to-slate-700"
+          : "from-slate-800 via-indigo-950 to-slate-900";
+        icon = isDay ? "⛅" : "☁️";
+        cloud.classList.remove("hidden");
+      } else if (code === 3) {
+        gradient = "from-slate-500 via-slate-700 to-slate-800";
+        icon = "☁️";
+        sun.classList.add("hidden");
+        cloud.classList.remove("hidden");
+      } else if ([45, 48].includes(code)) {
+        gradient = "from-slate-400 via-slate-600 to-zinc-800";
+        icon = "🌫️";
+        sun.classList.add("hidden");
+      } else if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) {
+        gradient = "from-slate-800 via-cyan-900 to-slate-950";
+        icon = "🌧️";
+        sun.classList.add("hidden");
+        cloud.classList.remove("hidden");
+        rain.classList.remove("hidden");
+      } else if ([95, 96, 99].includes(code)) {
+        gradient = "from-indigo-950 via-purple-950 to-slate-950";
+        icon = "⛈️";
+        sun.classList.add("hidden");
+        cloud.classList.remove("hidden");
+        rain.classList.remove("hidden");
+      }
+
+      shell.className = `relative overflow-hidden rounded-3xl shadow-xl text-white transition-all duration-700 bg-gradient-to-br ${gradient} p-6 sm:p-8`;
+      iconEl.textContent = icon;
+      homeIcon.textContent = icon;
+    }
+
     async function loadWeather() {
       const city = document.getElementById("weather-city").value.trim() || "Bengaluru";
       try {
         const res = await fetch(`${API_BASE}/weather?city=${encodeURIComponent(city)}`);
         const w = await res.json();
         if (!res.ok) throw new Error(w.detail || "Weather error");
+
         document.getElementById("w-temp").textContent = `${w.temperature_c}°C`;
         document.getElementById("w-city").textContent = w.city;
+        document.getElementById("w-condition-line").textContent = `${w.condition_text || "Live Forecast"} • Updated Just Now`;
+        document.getElementById("w-feels").textContent = `Feels like ${w.feels_like_c ?? w.temperature_c}°C • High ${w.temp_max}° / Low ${w.temp_min}°`;
         document.getElementById("w-humidity").textContent = `${w.humidity_percent}%`;
         document.getElementById("w-wind").textContent = `${w.wind_kmh} km/h`;
         document.getElementById("w-rain").textContent = `${w.rain_probability}%`;
+        document.getElementById("w-minmax").textContent = `${w.temp_min}° / ${w.temp_max}°`;
         document.getElementById("w-advisory").textContent = w.spray_advisory;
+
+        document.getElementById("home-temp").textContent = `${w.temperature_c}°C • ${w.city}`;
+        document.getElementById("home-weather-desc").textContent = `${w.condition_text || ""} — ${w.spray_advisory}`;
+
+        applyWeatherTheme(Number(w.weather_code ?? 1), Number(w.is_day ?? 1));
       } catch (e) {
         document.getElementById("w-advisory").textContent = e.message;
       }
     }
-    let selectedMarketCategory = "all";
 
     function setMarketCategory(category, btnEl) {
       selectedMarketCategory = category;
@@ -573,8 +827,29 @@
     async function loadMarketPrices() {
       const tbody = document.getElementById("market-tbody");
       try {
-        const res = await fetch(`${API_BASE}/market-prices?limit=300`);
+        const res = await fetch(`${API_BASE}/market-prices?limit=600`);
         allMarketPrices = await res.json();
+        const liveCount = allMarketPrices.filter((m) => m.is_live).length;
+        document.getElementById("home-crop-count").textContent = `${allMarketPrices.length} Crops & Varieties`;
+        document.getElementById("mandi-total-badge").textContent =
+          liveCount > 0 ? `${allMarketPrices.length} Total (${liveCount} Live Agmarknet)` : `${allMarketPrices.length} Indian Varieties`;
+
+        // Populate Front Page Featured Mandi Highlights
+        const featured = allMarketPrices.slice(0, 8);
+        document.getElementById("home-mandi-preview").innerHTML = featured
+          .map(
+            (m) => `
+          <div onclick="switchTab('market')" class="cursor-pointer p-3.5 rounded-xl bg-slate-50 hover:bg-green-50/60 border border-slate-200 transition">
+            <div class="flex items-center justify-between gap-1">
+              <p class="font-bold text-slate-900 truncate">${m.crop}</p>
+              ${m.is_live ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-700">LIVE</span>' : ''}
+            </div>
+            <p class="text-[11px] text-slate-500 truncate">${m.variety} • ${m.mandi}</p>
+            <p class="text-sm font-extrabold text-green-700 mt-1.5">₹${m.modal_price} / ${m.unit}</p>
+          </div>`
+          )
+          .join("");
+
         renderMarketPrices(allMarketPrices);
       } catch (e) {
         tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-red-500">Failed to load market prices.</td></tr>`;
@@ -589,23 +864,22 @@
       }
       tbody.innerHTML = list
         .map((m) => {
-          const trendBadge =
-            m.trend === "down"
-              ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">▼ Down</span>`
-              : m.trend === "stable"
-              ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">● Stable</span>`
-              : `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">▲ Up</span>`;
+          const sourceBadge = m.is_live
+            ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700">🔴 LIVE ${m.arrival_date || ""}</span>`
+            : m.trend === "down"
+            ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">▼ Dip</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">▲ Active</span>`;
           return `
             <tr class="hover:bg-slate-50">
               <td class="py-3 px-3">
                 <p class="font-semibold text-slate-900">${m.crop}</p>
                 <span class="text-[11px] text-slate-500">${m.category || "Commodity"}</span>
               </td>
-              <td class="py-3 px-3 text-slate-600">${m.variety}</td>
+              <td class="py-3 px-3 text-slate-700 font-medium">${m.variety}</td>
               <td class="py-3 px-3 text-slate-600">${m.mandi}</td>
               <td class="py-3 px-3 text-slate-600">₹${m.min_price} – ₹${m.max_price}</td>
               <td class="py-3 px-3 font-bold text-green-700">₹${m.modal_price} / ${m.unit}</td>
-              <td class="py-3 px-3">${trendBadge}</td>
+              <td class="py-3 px-3">${sourceBadge}</td>
             </tr>`;
         })
         .join("");
@@ -614,22 +888,27 @@
     function filterMarketPrices() {
       const q = document.getElementById("market-search").value.toLowerCase();
       const state = document.getElementById("market-state").value.toLowerCase();
+      const source = document.getElementById("market-source").value;
       renderMarketPrices(
         allMarketPrices.filter((m) => {
           const matchText =
             m.crop.toLowerCase().includes(q) ||
             m.mandi.toLowerCase().includes(q) ||
-            (m.variety || "").toLowerCase().includes(q);
+            (m.variety || "").toLowerCase().includes(q) ||
+            (m.category || "").toLowerCase().includes(q);
           const matchCat =
             selectedMarketCategory === "all" ||
             (m.category || "").toLowerCase() === selectedMarketCategory.toLowerCase();
           const matchState =
             state === "all" || m.mandi.toLowerCase().includes(state);
-          return matchText && matchCat && matchState;
+          const matchSource =
+            source === "all" ||
+            (source === "live" && m.is_live) ||
+            (source === "catalog" && !m.is_live);
+          return matchText && matchCat && matchState && matchSource;
         })
       );
     }
-  
 
     function calculateNPK() {
       const ratesHa = {
@@ -708,7 +987,8 @@
       recognition.lang = "en-IN";
       recognition.onresult = (event) => {
         const cmd = event.results[0][0].transcript.toLowerCase();
-        if (cmd.includes("weather")) switchTab("weather");
+        if (cmd.includes("home")) switchTab("home");
+        else if (cmd.includes("weather")) switchTab("weather");
         else if (cmd.includes("price") || cmd.includes("market") || cmd.includes("mandi")) switchTab("market");
         else if (cmd.includes("fertilizer") || cmd.includes("npk")) switchTab("npk");
         else if (cmd.includes("rent") || cmd.includes("buyer") || cmd.includes("equipment")) switchTab("market-hub");
