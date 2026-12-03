@@ -15,11 +15,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from google import genai
 from google.genai import types
 from pydantic import BaseModel
-from pymongo import MongoClient
+from pymongo import MongoClient, ReturnDocument
 
 load_dotenv()
 
-app = FastAPI(title="AgriTech Smart Farming API", version="3.1.0")
+app = FastAPI(title="AgriTech Smart Farming API", version="3.2.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -39,6 +39,7 @@ AGMARKNET_RESOURCE_URL = "https://api.data.gov.in/resource/9ef84268-d588-465a-a3
 market_cache = {"timestamp": 0.0, "records": []}
 
 MONGO_URI = os.getenv("MONGO_URI") or os.getenv("MONGODB_URI") or ""
+mongo_client = None
 db = None
 
 fallback_scans: List[dict] = [
@@ -276,6 +277,75 @@ def classify_commodity(name: str) -> str:
     return "Vegetables"
 
 
+def normalize_crop_doc(doc: dict) -> dict:
+    doc_id = str(doc.get("_id", doc.get("id", "")))
+    name = (
+        doc.get("name")
+        or doc.get("crop_name")
+        or doc.get("crop")
+        or doc.get("title")
+        or "Unnamed Crop"
+    )
+    scientific = (
+        doc.get("scientific_name")
+        or doc.get("botanical_name")
+        or doc.get("variety")
+        or doc.get("category")
+        or ""
+    )
+    season = doc.get("season") or doc.get("growing_season") or "All-Season"
+    soil = doc.get("soil_type") or doc.get("soil") or doc.get("ideal_soil") or "Loamy Soil"
+    water = doc.get("water_req") or doc.get("water") or doc.get("irrigation") or "Moderate"
+    duration = doc.get("duration") or doc.get("harvest_days") or doc.get("growth_period") or "90–120 days"
+    expected_yield = doc.get("expected_yield") or doc.get("yield") or "Standard Yield"
+    notes = (
+        doc.get("notes")
+        or doc.get("description")
+        or doc.get("fertilizer")
+        or doc.get("tips")
+        or ""
+    )
+    return {
+        "id": doc_id,
+        "name": str(name),
+        "scientific_name": str(scientific),
+        "season": str(season),
+        "soil_type": str(soil),
+        "water_req": str(water),
+        "duration": str(duration),
+        "expected_yield": str(expected_yield),
+        "notes": str(notes),
+    }
+
+
+def resolve_crops_collection():
+    if db is None or mongo_client is None:
+        return None
+    explicit_db = os.getenv("MONGO_DB_NAME", "").strip()
+    explicit_col = os.getenv("MONGO_CROPS_COLLECTION", "").strip()
+    if explicit_db and explicit_col:
+        return mongo_client[explicit_db][explicit_col]
+
+    default_col = db["crops"]
+    if default_col.count_documents({}) > 3:
+        return default_col
+
+    try:
+        for db_name in mongo_client.list_database_names():
+            if db_name in ("admin", "local", "config"):
+                continue
+            candidate_db = mongo_client[db_name]
+            for col_name in candidate_db.list_collection_names():
+                if any(k in col_name.lower() for k in ("crop", "plant", "agri")):
+                    col = candidate_db[col_name]
+                    if col.count_documents({}) > 3:
+                        return col
+    except Exception as exc:
+        print(f"Collection discovery warning: {exc}")
+
+    return default_col
+
+
 class CropInfoCreate(BaseModel):
     name: str
     scientific_name: Optional[str] = ""
@@ -322,11 +392,13 @@ def health_check():
 
 @app.get("/crops")
 def get_crops_info():
-    if db is not None:
+    col = resolve_crops_collection()
+    if col is not None:
         try:
-            if db["crops"].count_documents({}) == 0:
-                db["crops"].insert_many([{k: v for k, v in item.items() if k != "id"} for item in SEED_CROPS_INFO])
-            return serialize_docs(db["crops"].find().sort("_id", -1))
+            if col.count_documents({}) == 0:
+                col.insert_many([{k: v for k, v in item.items() if k != "id"} for item in SEED_CROPS_INFO])
+            docs = list(col.find().sort("_id", -1))
+            return [normalize_crop_doc(doc) for doc in docs]
         except Exception as exc:
             print(f"MongoDB /crops read warning: {exc}")
     return SEED_CROPS_INFO
@@ -336,27 +408,75 @@ def get_crops_info():
 def create_crop_info(crop: CropInfoCreate):
     record = crop.model_dump()
     record["created_at"] = datetime.now(timezone.utc).isoformat()
-    if db is not None:
+    col = resolve_crops_collection()
+    if col is not None:
         try:
-            res = db["crops"].insert_one(dict(record))
-            record["id"] = str(res.inserted_id)
-            return record
+            res = col.insert_one(dict(record))
+            record["_id"] = res.inserted_id
+            return normalize_crop_doc(record)
         except Exception as exc:
-            raise HTTPException(status_code=500, detail=f"MongoDB insert failed: {exc}")
+            raise HTTPException(status_code=500, detail=f"Database insert failed: {exc}")
     record["id"] = f"crop-mem-{len(SEED_CROPS_INFO) + 1}"
     SEED_CROPS_INFO.insert(0, record)
     return record
 
 
-@app.delete("/crops/{crop_id}")
-def delete_crop_info(crop_id: str):
-    if db is not None:
+@app.put("/crops/{crop_id}")
+def update_crop_info(crop_id: str, crop: CropInfoCreate):
+    updates = crop.model_dump()
+    updates["updated_at"] = datetime.now(timezone.utc).isoformat()
+    col = resolve_crops_collection()
+    if col is not None:
         try:
             query = {"_id": ObjectId(crop_id)} if ObjectId.is_valid(crop_id) else {"_id": crop_id}
-            db["crops"].delete_one(query)
+            existing = col.find_one(query)
+            if existing is None:
+                raise HTTPException(status_code=404, detail="Crop document not found.")
+
+            # Keep legacy alias fields synchronized if the original document used them
+            if "crop_name" in existing:
+                updates["crop_name"] = updates["name"]
+            if "crop" in existing:
+                updates["crop"] = updates["name"]
+            if "soil" in existing:
+                updates["soil"] = updates["soil_type"]
+            if "ideal_soil" in existing:
+                updates["ideal_soil"] = updates["soil_type"]
+            if "water" in existing:
+                updates["water"] = updates["water_req"]
+            if "yield" in existing:
+                updates["yield"] = updates["expected_yield"]
+            if "description" in existing:
+                updates["description"] = updates["notes"]
+
+            updated_doc = col.find_one_and_update(
+                query,
+                {"$set": updates},
+                return_document=ReturnDocument.AFTER,
+            )
+            return normalize_crop_doc(updated_doc)
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Database update failed: {exc}")
+
+    for item in SEED_CROPS_INFO:
+        if item.get("id") == crop_id:
+            item.update(updates)
+            return item
+    raise HTTPException(status_code=404, detail="Crop not found.")
+
+
+@app.delete("/crops/{crop_id}")
+def delete_crop_info(crop_id: str):
+    col = resolve_crops_collection()
+    if col is not None:
+        try:
+            query = {"_id": ObjectId(crop_id)} if ObjectId.is_valid(crop_id) else {"_id": crop_id}
+            col.delete_one(query)
             return {"deleted": True, "id": crop_id}
         except Exception as exc:
-            raise HTTPException(status_code=500, detail=f"MongoDB delete failed: {exc}")
+            raise HTTPException(status_code=500, detail=f"Database delete failed: {exc}")
     SEED_CROPS_INFO[:] = [c for c in SEED_CROPS_INFO if c.get("id") != crop_id]
     return {"deleted": True, "id": crop_id}
 
