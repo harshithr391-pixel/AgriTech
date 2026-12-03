@@ -57,16 +57,13 @@
         <span class="text-2xl">🌱</span>
         <div>
           <h1 class="text-xl font-bold text-green-800 leading-tight">AgriTech</h1>
-          <p class="text-[11px] text-slate-500">All-India Mandi Rates, Crop Info DB, Weather & AI</p>
+          <p class="text-[11px] text-slate-500">All-India Mandi Rates, Crop Guide, Weather & AI</p>
         </div>
       </button>
 
       <div class="flex flex-wrap items-center gap-2">
         <span id="server-status" class="text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-medium notranslate">
-          ● Connecting API...
-        </span>
-        <span id="nav-db-status" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium notranslate">
-          🍃 DB: Checking...
+          ● Connecting...
         </span>
 
         <select id="lang-select" onchange="triggerFullSiteTranslation(this.value)" aria-label="Select Language"
@@ -91,7 +88,7 @@
         🏠 Home
       </button>
       <button onclick="switchTab('crops')" id="nav-crops" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
-        🌾 Crop Info (MongoDB)
+        🌾 Crop Guide
       </button>
       <button onclick="switchTab('market')" id="nav-market" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
         📊 Mandi Prices (All India)
@@ -124,14 +121,14 @@
               🇮🇳 All-India Digital Krishi Platform
             </span>
             <span class="text-xs font-semibold px-3 py-1 rounded-full bg-white/10 text-amber-200">
-              MongoDB Atlas + Live Agmarknet + Gemini Vision AI
+              Live Mandi Rates + Smart Crop Advisory
             </span>
           </div>
           <h2 class="text-3xl sm:text-4xl font-extrabold leading-tight">
-            Crop Encyclopedia, Live Mandi Prices, Weather Sky & AI Leaf Doctor in One Place
+            Crop Cultivation Guide, Live Mandi Prices, Weather Sky & AI Leaf Doctor in One Place
           </h2>
           <p class="text-sm sm:text-base text-emerald-100 max-w-2xl">
-            Manage real-time crop cultivation profiles synced two-way with MongoDB Atlas, compare daily APMC wholesale rates across India, check live spray weather, and diagnose leaf diseases in 10 languages.
+            Explore detailed soil and season cultivation guides, compare daily APMC wholesale rates across India, check live spray weather, and diagnose leaf diseases in 10 Indian languages.
           </p>
 
           <!-- Quick Front-Page Crop Search Bar -->
@@ -148,7 +145,7 @@
           <div class="flex flex-wrap gap-3 pt-1">
             <button onclick="switchTab('crops')"
               class="bg-emerald-500/30 hover:bg-emerald-500/40 text-white text-sm font-semibold px-4 py-2 rounded-xl border border-emerald-300/40 transition">
-              🌾 Open Crop Info (MongoDB Sync)
+              🌾 Open Crop Guide
             </button>
             <button onclick="switchTab('disease')"
               class="bg-white/15 hover:bg-white/25 text-white text-sm font-semibold px-4 py-2 rounded-xl border border-white/25 transition">
@@ -166,11 +163,11 @@
       <div class="grid sm:grid-cols-3 gap-4">
         <div onclick="switchTab('crops')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-green-500 transition">
           <div class="flex items-center justify-between">
-            <p class="text-xs font-bold uppercase text-emerald-700">MongoDB Crop Knowledge Base</p>
-            <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">2-WAY SYNC</span>
+            <p class="text-xs font-bold uppercase text-emerald-700">Crop Cultivation Directory</p>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">UPDATED</span>
           </div>
-          <p class="text-2xl font-extrabold text-slate-900 mt-1" id="home-db-crop-count">Loading Crops...</p>
-          <p class="text-xs text-slate-500 mt-1">Insert via Web UI or MongoDB Atlas — live synchronized collection</p>
+          <p class="text-2xl font-extrabold text-slate-900 mt-1" id="home-db-crop-count">41+ Crop Profiles</p>
+          <p class="text-xs text-slate-500 mt-1">Soil suitability, growing seasons, irrigation & yield advisories</p>
         </div>
 
         <div onclick="switchTab('market')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-green-500 transition">
@@ -214,8 +211,8 @@
         <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div onclick="switchTab('crops')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
             <div class="text-3xl mb-2">🌾</div>
-            <h4 class="font-bold text-slate-900">Crop Info & Cultivation Guide</h4>
-            <p class="text-xs text-slate-600 mt-1">Two-way MongoDB Atlas connected database of crop seasons, soil types, irrigation, and expected yield.</p>
+            <h4 class="font-bold text-slate-900">Crop Guide & Soil Profiles</h4>
+            <p class="text-xs text-slate-600 mt-1">Browse, add, and update crop seasons, ideal soil types, water requirements, and expected yields.</p>
           </div>
           <div onclick="switchTab('market')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
             <div class="text-3xl mb-2">📊</div>
@@ -229,7 +226,7 @@
           </div>
           <div onclick="switchTab('disease')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
             <div class="text-3xl mb-2">🔬</div>
-            <h4 class="font-bold text-slate-900">Gemini Leaf Disease AI</h4>
+            <h4 class="font-bold text-slate-900">AI Leaf Disease Doctor</h4>
             <p class="text-xs text-slate-600 mt-1">Snap or upload any diseased leaf for instant identification, chemical dosage, and organic remedies.</p>
           </div>
           <div onclick="switchTab('npk')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
@@ -246,47 +243,39 @@
       </div>
     </section>
 
-    <!-- 1. CROP INFO SECTION (TWO-WAY MONGODB ATLAS SYNC) -->
+    <!-- 1. CROP GUIDE SECTION (ADD, EDIT SOIL/DETAILS & VIEW) -->
     <section id="sec-crops" class="hidden space-y-6">
-      <!-- Top MongoDB Sync Control Header -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-5">
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-xl font-bold text-slate-900">🌾 Crop Info & Cultivation Encyclopedia</h2>
-              <span id="crop-mongo-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 notranslate">
-                🍃 Checking MongoDB...
+              <h2 class="text-xl font-bold text-slate-900">🌾 Crop Info & Cultivation Guide</h2>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+                Verified Guide
               </span>
             </div>
             <p class="text-xs text-slate-500 mt-1">
-              Two-way synchronized with MongoDB collection <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 font-mono">agritech_db.crops</code> — insert from here or directly in MongoDB Atlas.
+              Manage crop cultivation profiles, ideal soil types, water requirements, and seasonal yield recommendations.
             </p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <button onclick="copySampleMongoDoc()"
-              class="text-xs font-semibold px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
-              📋 Copy Sample Atlas JSON
-            </button>
-            <label class="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 cursor-pointer select-none">
-              <input id="crop-autosync-toggle" type="checkbox" checked onchange="toggleCropAutoSync()" class="accent-green-700" />
-              Auto-Sync (8s)
-            </label>
-            <button id="sync-crops-btn" onclick="loadCropsInfo(true)"
-              class="text-xs font-bold px-4 py-2 rounded-xl bg-green-700 hover:bg-green-800 text-white shadow-sm transition">
-              🔄 Sync from MongoDB
-            </button>
-          </div>
+          <button id="sync-crops-btn" onclick="loadCropsInfo(true)"
+            class="text-xs font-bold px-4 py-2 rounded-xl bg-green-700 hover:bg-green-800 text-white shadow-sm transition">
+            🔄 Refresh Guide
+          </button>
         </div>
 
         <!-- Feedback Alert Banner -->
         <div id="crop-sync-banner" class="hidden mb-4 p-3 rounded-xl text-xs font-medium"></div>
 
-        <!-- Add New Crop Info Form (Frontend -> MongoDB) -->
+        <!-- Add / Edit Crop Info Form -->
         <form id="add-crop-form" onsubmit="submitCropInfo(event)" class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-slate-800">➕ Insert New Crop Guide into MongoDB</h3>
-            <span class="text-[11px] text-slate-500">Writes via <code class="font-mono">POST /crops</code> → MongoDB Atlas</span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="crop-form-title" class="text-sm font-bold text-slate-800">➕ Add New Crop Guide</h3>
+            <button id="cancel-edit-btn" type="button" onclick="cancelEditCrop()"
+              class="hidden text-xs font-semibold px-3 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition">
+              ✖ Cancel Edit
+            </button>
           </div>
 
           <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
@@ -343,22 +332,22 @@
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
             <p class="text-[11px] text-slate-500">
-              Tip: Insert a document in MongoDB Atlas (<code class="font-mono">crops</code>) with fields <code class="font-mono">name, season, soil_type, water_req, duration, expected_yield, notes</code> and watch it appear below.
+              Click <strong>Edit</strong> on any crop card below to update its soil type, season, water need, or yield guidance.
             </p>
             <button id="save-crop-btn" type="submit"
               class="bg-green-600 hover:bg-green-700 text-white text-sm font-bold px-5 py-2.5 rounded-xl shadow-sm transition">
-              💾 Save Crop to MongoDB
+              💾 Save Crop Guide
             </button>
           </div>
         </form>
       </div>
 
-      <!-- Live MongoDB Crop Info Cards Grid -->
+      <!-- Crop Info Cards Grid -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
-            <h3 class="text-lg font-bold text-slate-900">Stored Crop Profiles (<span id="crop-total-count">0</span>)</h3>
-            <p class="text-xs text-slate-500" id="crop-last-synced">Last synced: Just now</p>
+            <h3 class="text-lg font-bold text-slate-900">All Crop Profiles (<span id="crop-total-count">0</span>)</h3>
+            <p class="text-xs text-slate-500" id="crop-last-synced">Updated just now</p>
           </div>
           <div class="flex gap-2 w-full sm:w-auto">
             <select id="crop-season-filter" onchange="filterCropCards()"
@@ -369,13 +358,13 @@
               <option value="Zaid">Zaid</option>
               <option value="Perennial">Perennial</option>
             </select>
-            <input id="crop-info-search" type="text" oninput="filterCropCards()" placeholder="Filter crops by name or soil..."
+            <input id="crop-info-search" type="text" oninput="filterCropCards()" placeholder="Search crop name or soil type..."
               class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm w-full sm:w-60 focus:outline-none focus:ring-2 focus:ring-green-600" />
           </div>
         </div>
 
         <div id="crops-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
-          <p class="text-slate-400">Loading crop profiles from MongoDB...</p>
+          <p class="text-slate-400">Loading crop profiles...</p>
         </div>
       </div>
     </section>
@@ -535,7 +524,7 @@
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
         <div class="text-center max-w-xl mx-auto mb-6">
           <span class="inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-100 text-amber-800 mb-2">
-            Gemini Vision AI Diagnostics
+            AI Leaf Diagnostics
           </span>
           <h2 class="text-2xl font-bold text-slate-900">Leaf Disease Detection</h2>
           <p class="text-sm text-slate-500 mt-1">
@@ -607,7 +596,7 @@
       </div>
 
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-        <h3 class="text-lg font-bold text-slate-900 mb-3">Recent Leaf Scans (MongoDB History)</h3>
+        <h3 class="text-lg font-bold text-slate-900 mb-3">Recent Leaf Scans</h3>
         <div id="scan-history-list" class="space-y-2.5 text-sm">
           <p class="text-slate-400">Loading scan history...</p>
         </div>
@@ -718,7 +707,7 @@
     let allMarketPrices = [];
     let selectedMarketCategory = "all";
     let allCropProfiles = [];
-    let cropAutoSyncTimer = null;
+    let editingCropId = null;
     let latestDiagnosisText = "";
 
     function escapeHtml(val) {
@@ -755,35 +744,20 @@
 
     async function wakeAndCheckBackend() {
       const pill = document.getElementById("server-status");
-      const navDb = document.getElementById("nav-db-status");
-      const cropDbBadge = document.getElementById("crop-mongo-badge");
       try {
         const res = await fetch(`${API_BASE}/?_t=${Date.now()}`, { cache: "no-store" });
         if (res.ok) {
-          const info = await res.json();
           pill.className = "text-xs px-2.5 py-1 rounded-full bg-green-100 text-green-800 font-semibold notranslate";
-          pill.textContent = "● API Online";
-
-          if (info.database === "connected") {
-            navDb.className = "text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold notranslate";
-            navDb.textContent = "🍃 MongoDB Connected";
-            cropDbBadge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 notranslate";
-            cropDbBadge.textContent = "🍃 MongoDB Atlas Live";
-          } else {
-            navDb.className = "text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold notranslate";
-            navDb.textContent = "🍃 In-Memory Mode";
-            cropDbBadge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 notranslate";
-            cropDbBadge.textContent = "⚠️ In-Memory Fallback (Set MONGO_URI in Render)";
-          }
+          pill.textContent = "● Live Service";
           return true;
         }
       } catch (e) {}
-      pill.className = "text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-800 font-semibold notranslate";
-      pill.textContent = "● API Waking Up...";
+      pill.className = "text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold notranslate";
+      pill.textContent = "● Connecting...";
       return false;
     }
 
-    // --- CROP INFO (TWO-WAY MONGODB SYNC) ---
+    // --- CROP GUIDE (CREATE, READ, UPDATE, DELETE) ---
     function showCropBanner(msg, isError = false) {
       const el = document.getElementById("crop-sync-banner");
       el.className = isError
@@ -794,12 +768,64 @@
       setTimeout(() => el.classList.add("hidden"), 5000);
     }
 
+    function setSelectValueSafe(selectId, value) {
+      const sel = document.getElementById(selectId);
+      if (!value) return;
+      const exists = Array.from(sel.options).some((o) => o.value === value);
+      if (!exists) {
+        const opt = document.createElement("option");
+        opt.value = value;
+        opt.textContent = value;
+        sel.appendChild(opt);
+      }
+      sel.value = value;
+    }
+
+    function startEditCrop(cropId) {
+      const target = allCropProfiles.find((c) => String(c.id) === String(cropId));
+      if (!target) return;
+
+      editingCropId = target.id;
+      document.getElementById("c-name").value = target.name || "";
+      document.getElementById("c-scientific").value = target.scientific_name || "";
+      setSelectValueSafe("c-season", target.season || "Kharif (Monsoon)");
+      document.getElementById("c-soil").value = target.soil_type || "";
+      setSelectValueSafe("c-water", target.water_req || "Moderate (450–650 mm)");
+      document.getElementById("c-duration").value = target.duration || "";
+      document.getElementById("c-yield").value = target.expected_yield || "";
+      document.getElementById("c-notes").value = target.notes || "";
+
+      document.getElementById("crop-form-title").textContent = `✏️ Edit Crop Guide: ${target.name}`;
+      document.getElementById("cancel-edit-btn").classList.remove("hidden");
+
+      const btn = document.getElementById("save-crop-btn");
+      btn.textContent = "✅ Update Crop Guide";
+      btn.classList.remove("bg-green-600", "hover:bg-green-700");
+      btn.classList.add("bg-blue-600", "hover:bg-blue-700");
+
+      document.getElementById("add-crop-form").scrollIntoView({ behavior: "smooth" });
+      document.getElementById("c-soil").focus();
+      showCropBanner(`Editing "${target.name}" — update soil type or cultivation details above and click Update.`);
+    }
+
+    function cancelEditCrop() {
+      editingCropId = null;
+      document.getElementById("add-crop-form").reset();
+      document.getElementById("crop-form-title").textContent = "➕ Add New Crop Guide";
+      document.getElementById("cancel-edit-btn").classList.add("hidden");
+
+      const btn = document.getElementById("save-crop-btn");
+      btn.textContent = "💾 Save Crop Guide";
+      btn.classList.remove("bg-blue-600", "hover:bg-blue-700");
+      btn.classList.add("bg-green-600", "hover:bg-green-700");
+    }
+
     async function loadCropsInfo(manualClick = false) {
       const grid = document.getElementById("crops-grid");
       const syncBtn = document.getElementById("sync-crops-btn");
       if (manualClick && syncBtn) {
         syncBtn.disabled = true;
-        syncBtn.textContent = "Syncing...";
+        syncBtn.textContent = "Refreshing...";
       }
       try {
         const res = await fetch(`${API_BASE}/crops?_t=${Date.now()}`, { cache: "no-store" });
@@ -807,17 +833,17 @@
         allCropProfiles = await res.json();
         document.getElementById("crop-total-count").textContent = allCropProfiles.length;
         document.getElementById("home-db-crop-count").textContent = `${allCropProfiles.length} Crop Profiles`;
-        document.getElementById("crop-last-synced").textContent = `Last synced with MongoDB: ${new Date().toLocaleTimeString()}`;
+        document.getElementById("crop-last-synced").textContent = `Updated: ${new Date().toLocaleTimeString()}`;
         filterCropCards();
         if (manualClick) {
-          showCropBanner(`Synced ${allCropProfiles.length} crop records directly from MongoDB.`);
+          showCropBanner(`Refreshed ${allCropProfiles.length} crop cultivation profiles.`);
         }
       } catch (e) {
-        grid.innerHTML = `<p class="text-red-600 col-span-full">Unable to fetch /crops from backend. Make sure main.py has the /crops endpoints deployed.</p>`;
+        grid.innerHTML = `<p class="text-red-600 col-span-full">Unable to load crop profiles right now.</p>`;
       } finally {
         if (manualClick && syncBtn) {
           syncBtn.disabled = false;
-          syncBtn.textContent = "🔄 Sync from MongoDB";
+          syncBtn.textContent = "🔄 Refresh Guide";
         }
       }
     }
@@ -825,7 +851,7 @@
     function renderCropCards(list) {
       const grid = document.getElementById("crops-grid");
       if (!list.length) {
-        grid.innerHTML = `<p class="text-slate-400 col-span-full text-center py-6">No crop profiles found. Add one above or insert a document into MongoDB Atlas!</p>`;
+        grid.innerHTML = `<p class="text-slate-400 col-span-full text-center py-6">No matching crop profiles found.</p>`;
         return;
       }
       grid.innerHTML = list
@@ -852,13 +878,14 @@
             </div>
           </div>
 
-          <div class="flex items-center justify-between pt-2 border-t border-slate-200 text-[11px]">
-            <span class="font-mono text-slate-500 truncate max-w-[180px]" title="MongoDB Document ObjectId">
-              _id: ${escapeHtml(c.id || "local")}
-            </span>
+          <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 text-xs">
+            <button onclick="startEditCrop('${escapeHtml(c.id)}')"
+              class="text-blue-700 hover:text-blue-900 font-semibold px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 transition">
+              ✏️ Edit
+            </button>
             <button onclick="deleteCropInfo('${escapeHtml(c.id)}')"
-              class="text-red-600 hover:text-red-800 font-semibold px-2 py-0.5 rounded hover:bg-red-50 transition">
-              🗑️ Delete
+              class="text-red-600 hover:text-red-800 font-semibold px-2.5 py-1 rounded-lg hover:bg-red-50 transition">
+              🗑️ Remove
             </button>
           </div>
         </div>`
@@ -885,6 +912,9 @@
     async function submitCropInfo(event) {
       event.preventDefault();
       const btn = document.getElementById("save-crop-btn");
+      const isUpdating = Boolean(editingCropId);
+      const targetId = editingCropId;
+
       const payload = {
         name: document.getElementById("c-name").value.trim(),
         scientific_name: document.getElementById("c-scientific").value.trim(),
@@ -897,23 +927,31 @@
       };
 
       btn.disabled = true;
-      btn.textContent = "Saving to MongoDB...";
+      btn.textContent = isUpdating ? "Updating..." : "Saving...";
       try {
-        const res = await fetch(`${API_BASE}/crops`, {
-          method: "POST",
+        const url = isUpdating
+          ? `${API_BASE}/crops/${encodeURIComponent(targetId)}`
+          : `${API_BASE}/crops`;
+        const res = await fetch(url, {
+          method: isUpdating ? "PUT" : "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
-        const created = await res.json();
-        if (!res.ok) throw new Error(created.detail || `HTTP ${res.status}`);
-        document.getElementById("add-crop-form").reset();
+        const saved = await res.json();
+        if (!res.ok) throw new Error(saved.detail || `HTTP ${res.status}`);
+
+        cancelEditCrop();
         await loadCropsInfo(false);
-        showCropBanner(`Inserted "${created.name}" into MongoDB (Document _id: ${created.id}).`);
+        showCropBanner(
+          isUpdating
+            ? `Updated "${saved.name}" cultivation profile.`
+            : `Added "${saved.name}" to the crop guide.`
+        );
       } catch (err) {
-        showCropBanner(`Failed to save crop: ${err.message}`, true);
+        showCropBanner(`Unable to save crop: ${err.message}`, true);
       } finally {
         btn.disabled = false;
-        btn.textContent = "💾 Save Crop to MongoDB";
+        btn.textContent = editingCropId ? "✅ Update Crop Guide" : "💾 Save Crop Guide";
       }
     }
 
@@ -924,46 +962,20 @@
           method: "DELETE",
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (editingCropId === cropId) cancelEditCrop();
         await loadCropsInfo(false);
-        showCropBanner(`Deleted document (_id: ${cropId}) from MongoDB.`);
+        showCropBanner("Crop profile removed.");
       } catch (err) {
-        showCropBanner(`Delete failed: ${err.message}`, true);
+        showCropBanner(`Remove failed: ${err.message}`, true);
       }
     }
 
-    function copySampleMongoDoc() {
-      const sample = JSON.stringify(
-        {
-          name: "Sugarcane (CO-86032)",
-          scientific_name: "Saccharum officinarum",
-          season: "Perennial / All-Season",
-          soil_type: "Deep Rich Loamy / Alluvial Soil",
-          water_req: "High (Standing Water / Frequent)",
-          duration: "300–360 days",
-          expected_yield: "45–55 Tonnes / Acre",
-          notes: "Inserted directly from MongoDB Atlas Compass/Web UI",
-        },
-        null,
-        2
-      );
-      navigator.clipboard?.writeText(sample);
-      showCropBanner("Copied sample JSON! Paste it into MongoDB Atlas (agritech_db.crops -> Insert Document) and watch it sync.");
-    }
-
-    function toggleCropAutoSync() {
-      const enabled = document.getElementById("crop-autosync-toggle").checked;
-      if (cropAutoSyncTimer) {
-        clearInterval(cropAutoSyncTimer);
-        cropAutoSyncTimer = null;
+    // Silent background refresh when Crop Guide tab is open
+    setInterval(() => {
+      if (!document.getElementById("sec-crops").classList.contains("hidden") && !editingCropId) {
+        loadCropsInfo(false);
       }
-      if (enabled) {
-        cropAutoSyncTimer = setInterval(() => {
-          if (!document.getElementById("sec-crops").classList.contains("hidden")) {
-            loadCropsInfo(false);
-          }
-        }, 8000);
-      }
-    }
+    }, 8000);
 
     // --- LEAF DISEASE AI ---
     function previewLeaf(event) {
@@ -1384,7 +1396,7 @@
       recognition.onresult = (event) => {
         const cmd = event.results[0][0].transcript.toLowerCase();
         if (cmd.includes("home")) switchTab("home");
-        else if (cmd.includes("crop") || cmd.includes("info") || cmd.includes("mongo")) switchTab("crops");
+        else if (cmd.includes("crop") || cmd.includes("guide") || cmd.includes("soil") || cmd.includes("info")) switchTab("crops");
         else if (cmd.includes("weather")) switchTab("weather");
         else if (cmd.includes("price") || cmd.includes("market") || cmd.includes("mandi")) switchTab("market");
         else if (cmd.includes("fertilizer") || cmd.includes("npk")) switchTab("npk");
@@ -1396,7 +1408,6 @@
 
     window.addEventListener("DOMContentLoaded", async () => {
       calculateNPK();
-      toggleCropAutoSync();
       await wakeAndCheckBackend();
       loadCropsInfo(false);
       loadScanHistory();
